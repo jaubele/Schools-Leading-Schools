@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slschools"
+version = "0.1.0"
+description = "Schools Leading Schools: peer-matching Orange County schools on context, comparing outcomes."
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "numpy",
+    "scikit-learn",   # clustering, scaling
+    "requests",       # downloads
+    "pyarrow",        # fast parquet for interim/processed tables
+]
+
+[project.optional-dependencies]
+geo = ["geopandas", "shapely"]            # add when you reach the tract join
+dev = ["pytest", "ruff", "ipykernel"]     # tests, linting, notebooks/Positron
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
