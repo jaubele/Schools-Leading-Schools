@@ -1,42 +1,31 @@
 """
-config.py: the project's data-source registry.
+config.py: paths, constants and the data-source registry.
 
-One entry per source. Fill in every TODO yourself by visiting the source's
-download page. I have NOT verified any URL or release year from this session.
-
-Fields
-    level      geographic grain of the raw file: "school", "district", "tract"
-    join_key   column(s) used to attach it to the school spine
-    role       "context" (used for matching) or "outcome" (used for ranking)
-    ref_year   the year you actually downloaded (may differ by source)
-    url        where the file lives; paste the page you found it on
-    notes      quirks worth remembering
+One SOURCES entry per dataset. URLs and years are recorded as found; none have
+been independently verified beyond the user's own download page.
 """
 
 from pathlib import Path
 
-# ---- paths ----------------------------------------------------------------
-ROOT = Path(__file__).resolve().parents[2]  # TODO: adjust if config.py sits elsewhere
+# ---- paths ------------------------------------------------------------------
+ROOT = Path(__file__).resolve().parents[2]  # src/slschools/config.py -> repo root
 DATA = ROOT / "data"
 RAW = DATA / "raw"
 INTERIM = DATA / "interim"
 PROCESSED = DATA / "processed"
 
-# ---- project constants ------------------------------------------------------
+# ---- project constants --------------------------------------------------------
 COUNTY_NAME = "Orange"
-COUNTY_CODE = "30"          # first 2 digits of a CDS code; confirm against the directory file
-TARGET_YEAR = "2025-26"     # aim for this; each source below records what it really has
+COUNTY_CODE = "30"        # first 2 digits of a CDS code; confirm against the real file
+TARGET_YEAR = "2025-26"
 
-# ---- source registry -------------------------------------------------------
+# ---- source registry ----------------------------------------------------------
 SOURCES = {
-    # ---------------- spine ----------------
     "school_directory": dict(
         level="school", join_key="cds", role="spine",
         ref_year=None, url=None,  # TODO
         notes="CDE public schools file. Defines which schools exist.",
     ),
-
-    # ---------------- context: school ----------------
     "enrollment": dict(
         level="school", join_key="cds", role="context",
         ref_year=None, url=None,  # TODO
@@ -47,8 +36,6 @@ SOURCES = {
         ref_year=None, url=None,  # TODO
         notes="Teacher experience, credential status, student-teacher ratio.",
     ),
-
-    # ---------------- context: finance ----------------
     "finance_district": dict(
         level="district", join_key="district code (first 7 digits of CDS)", role="context",
         ref_year=None, url=None,  # TODO
@@ -59,8 +46,6 @@ SOURCES = {
         ref_year=None, url=None,  # TODO: check whether ESSA school-level spending is posted
         notes="Prefer over district finance if available.",
     ),
-
-    # ---------------- context: community ----------------
     "census_acs": dict(
         level="tract", join_key="tract GEOID", role="context",
         ref_year=None, url=None,  # TODO
@@ -82,21 +67,17 @@ SOURCES = {
         ref_year=None, url=None,  # TODO: Census geocoder or TIGER tract boundaries
         notes="Maps school latitude/longitude to a tract GEOID.",
     ),
-
-    # ---------------- outcomes ----------------
     "chronic_absenteeism": dict(
         level="school", join_key="cds", role="outcome",
-        ref_year=None, url=None,  # TODO
-        notes="Keep the suppressed flag. Pull the all-students row first.",
+        ref_year="2025-26",
+        url="https://www3.cde.ca.gov/demo-downloads/attendance/chronicabsenteeism26-v2.txt",
+        notes="File is v2 per the filename. Keep the suppressed flag. "
+              "All-students row = ReportingCategory 'TA'.",
     ),
-    # TODO: add your other outcomes here, one entry each (suspension, CAASPP, ...).
 }
 
 
 def path_for(name: str, suffix: str = ".txt") -> Path:
-    """Where the raw file for source `name` should be saved.
-
-    TODO: write this. Return RAW / f"{name}{suffix}". Think about whether the
-    reference year should be part of the filename, and why it might help.
-    """
-    raise NotImplementedError
+    """Where the raw file for source `name` is saved: data/raw/<name>_<year><suffix>."""
+    year = SOURCES[name].get("ref_year") or "unknown"
+    return RAW / f"{name}_{year}{suffix}"

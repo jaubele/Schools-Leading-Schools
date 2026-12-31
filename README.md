@@ -1,0 +1,49 @@
+# Schools Leading Schools (Orange County)
+
+A county-level adaptation of the "States Leading States" idea: match schools that are
+similar on **context** (funding, demographics, community, health) but differ on an
+**outcome**, so a stronger school can be a peer for one that wants to improve.
+
+**Approach:** cluster schools on context variables only, then rank outcomes *within*
+each cluster. Outcomes never enter the matching.
+
+## Status
+
+Proof of concept: **chronic absenteeism** (school level, all students, 2025-26) is
+implemented end to end. Context data (enrollment, finance, ACS, health) and the
+clustering step are next.
+
+## Layout
+
+```
+src/slschools/
+  config.py        paths, constants, data-source registry (SOURCES)
+  utils.py         safe_merge (validated joins)
+  acquire/         one module per source (download + load)
+  clean/           cde_quirks.py: delimiter drift, '*' suppression, CDS padding
+  features/ match/ analysis/   (stubs, to build)
+scripts/           runnable steps, in order
+tests/             pytest, synthetic data only
+data/              raw / interim / processed (NOT committed)
+```
+
+## Run
+
+```
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+python scripts/02_chronic_absenteeism.py     # downloads, cleans, writes data/interim/
+```
+
+## CDE data quirks handled
+
+- Delimiter varies between releases (detected from the header).
+- `*` marks suppressed values; flagged before numeric conversion.
+- CDS codes are read as strings and zero-padded (county 2 + district 5 + school 7).
+- State/county/district aggregate rows and subgroup rows are filtered out.
+
+## Data
+
+Data files are public but not committed. See `SOURCES` in `src/slschools/config.py`
+for each source's URL and reference year.
