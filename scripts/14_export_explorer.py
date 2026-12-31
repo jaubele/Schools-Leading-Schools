@@ -1,0 +1,77 @@
+"""Step 14: export the data the interactive explorer page needs.
+
+Writes data/processed/explorer/schools.json and county.json. The page ships these files, and
+everyone who can open the page can read them, so only the fields the page shows are written.
+"""
+
+import json
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+
+from slschools import config
+from slschools.analysis.significance import FDR, test_gaps
+
+OUT = config.PROCESSED / "explorer"
+
+
+def main() -> None:
+    P, I = config.PROCESSED, config.INTERIM
+    g = pd.read_parquet(P / "gaps_significance.parquet")
+    peers = pd.read_parquet(P / "peers.parquet")
+    spine = pd.read_parquet(I / "spine.parquet")[["cds", "latitude", "longitude"]]
+    enr = pd.read_parquet(I / "enrollment.parquet")[["cds", "pct_disadvantaged", "pct_english_learner"]]
+    fin = pd.read_parquet(I / "finance_school.parquet")[["cds", "ppe_total"]]
+    stf = pd.read_parquet(I / "staffing.parquet")[
+        ["cds", "teacher_count", "teacher_avg_years", "pct_inexperienced_teachers"]]
+    acs = pd.read_parquet(I / "acs_school.parquet")[["cds", "acs_median_income"]]
+
+    _, tau_pp = test_gaps(g, peers)           # typical peer-to-peer spread, in points
+
+    d = g.reset_index(drop=True)
+    for extra in (spine, enr, fin, stf, acs):
+        d = d.merge(extra, on="cds", how="left")
+    d["spt"] = d["eligible_enrollment"] / d["teacher_count"]
+    idx = {c: i for i, c in enumerate(d["cds"])}
+    plist = (peers.sort_values(["cds", "rank"]).groupby("cds")["peer_cds"]
+             .apply(lambda s: [idx[c] for c in s if c in idx]))
+
+    def num(v, nd=1):
+        return None if pd.isna(v) else round(float(v), nd)
+
+    rows = []
+    for i, r in d.iterrows():
+        rows.append({
+            "n": r["school"], "d": r["district"], "c": r["city"], "sp": r["age_group"],
+            "ch": int(bool(r["charter"])), "en": int(r["eligible_enrollment"]),
+            "r": num(r["chronic_absent_rate"]), "e": num(r["expected"]), "g": num(r["gap_pp"], 2),
+            "q": num(r["q_sampling"], 4), "fl": int(bool(r["flagged"])),
+            "lat": round(float(r["latitude"]), 5), "lon": round(float(r["longitude"]), 5),
+            "dis": num(r["pct_disadvantaged"]), "el": num(r["pct_english_learner"]),
+            "ppe": None if pd.isna(r["ppe_total"]) else int(round(r["ppe_total"], -1)),
+            "inc": None if pd.isna(r["acs_median_income"]) else int(round(r["acs_median_income"], -2)),
+            "spt": num(r["spt"]), "yrs": num(r["teacher_avg_years"]),
+            "inx": num(r["pct_inexperienced_teachers"]),
+            "pr": plist.get(r["cds"], []),
+        })
+    OUT.mkdir(parents=True, exist_ok=True)
+    meta = {"tau": round(tau_pp, 2), "fdr": FDR, "year": config.TARGET_YEAR}
+    (OUT / "schools.json").write_text(json.dumps({"meta": meta, "schools": rows},
+                                                 separators=(",", ":")))
+
+    # County outline: dissolve the county's tracts, simplify, round coordinates.
+    tr = gpd.read_file(f"zip://{config.RAW / 'tract_boundaries_2024.zip'}")
+    county = tr[tr["COUNTYFP"] == "059"].dissolve()
+    geom = county.geometry.simplify(0.0004).iloc[0]
+    polys = list(geom.geoms) if geom.geom_type == "MultiPolygon" else [geom]
+    rings = [[[round(x, 4), round(y, 4)] for x, y in p.exterior.coords] for p in polys
+             if p.area > 2e-4]                                   # drop specks
+    (OUT / "county.json").write_text(json.dumps({"rings": rings}, separators=(",", ":")))
+    sz = lambda f: f"{(OUT / f).stat().st_size / 1024:.0f} KB"
+    print(f"{len(rows)} schools ({sz('schools.json')}), county outline {len(rings)} rings "
+          f"({sz('county.json')}), tau={tau_pp:.2f} pts")
+
+
+if __name__ == "__main__":
+    main()

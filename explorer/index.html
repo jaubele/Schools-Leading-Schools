@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange County peer schools explorer</title>
+<meta name="claude:search" content="Interactive map and table of 568 Orange County, California public schools. Each school's chronic absenteeism rate is compared with the average of 15 look-alike peer schools that serve the same grades. Filter by grade span, district, charter status and size of gap, click a school to see its peers and how their funding, staffing and community context compare. Similar to a peer-benchmarking scorecard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
+<style>
+/* Layout idea: filter bar on top, map left and school detail right, sortable table below. */
+:root {
+  --bg: #f3f5f8; --panel: #ffffff; --panel2: #eef1f5; --ink: #1b2430; --muted: #5a6675;
+  --line: #d9dfe6; --accent: #23406e; --better: #12808a; --behind: #c4501f; --neutral: #c5cbd3;
+  --shadow: 0 6px 20px rgba(20, 30, 45, .14);
+  --display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --panel: #1a212a; --panel2: #232c37; --ink: #e5eaf0; --muted: #9aa6b4;
+    --line: #2d3844; --accent: #8db2e8; --better: #3fbac6; --behind: #f08a52; --neutral: #55606d;
+    --shadow: 0 6px 20px rgba(0, 0, 0, .5); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --panel: #1a212a; --panel2: #232c37; --ink: #e5eaf0; --muted: #9aa6b4;
+  --line: #2d3844; --accent: #8db2e8; --better: #3fbac6; --behind: #f08a52; --neutral: #55606d;
+  --shadow: 0 6px 20px rgba(0, 0, 0, .5); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--body); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+h1 { font: 600 28px/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 15px/1.2 var(--body); margin: 0 0 8px; text-wrap: balance; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 78ch; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.tabnum, td, .num { font-variant-numeric: tabular-nums; }
+
+/* Filters */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 14px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 12px; font-weight: 500; color: var(--muted); }
+select, input[type="search"] {
+  font: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 8px; width: 100%; min-width: 0;
+}
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+button { font: inherit; cursor: pointer; }
+.btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.k-note { font-size: 12px; color: var(--muted); }
+
+/* Summary chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.chip b { font-size: 18px; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chips .total { margin-left: auto; color: var(--muted); }
+
+/* Map + panel */
+.main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.mapcard { position: relative; overflow: hidden; }
+#map { display: block; width: 100%; height: 560px; cursor: grab; touch-action: none; background: var(--panel2); }
+#map:active { cursor: grabbing; }
+@media (max-width: 600px) { #map { height: 420px; } }
+.county { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.citylabel { fill: var(--muted); font-size: 11px; font-weight: 500; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
+.school { stroke: var(--panel); stroke-width: 0.8; vector-effect: non-scaling-stroke; cursor: pointer; }
+.school.clear { stroke: var(--ink); stroke-width: 1.2; }
+.school.sel { stroke: var(--accent); stroke-width: 3; }
+.school.peer { stroke: var(--ink); stroke-width: 2.2; }
+.link { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; vector-effect: non-scaling-stroke; pointer-events: none; }
+.maptools { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.maptools button { width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.ramp { display: flex; align-items: center; gap: 8px; }
+.ramp i { display: block; width: 140px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--better), var(--neutral), var(--behind)); }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 240px; }
+.tip b { display: block; font-size: 13px; }
+.hint { padding: 8px 14px 0; font-size: 12px; color: var(--muted); }
+
+/* Detail panel */
+.detail { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+@media (min-width: 901px) { .detail { max-height: 640px; } }
+.detail .empty { color: var(--muted); }
+.detail h2 { font: 600 20px/1.2 var(--display); margin: 0; }
+.sub { color: var(--muted); font-size: 13px; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
+.badge.better { color: var(--better); } .badge.behind { color: var(--behind); }
+.badge.within, .badge.na { color: var(--muted); } .badge.review { color: var(--ink); }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.trio div { background: var(--panel2); border-radius: 8px; padding: 8px 10px; }
+.trio small { display: block; color: var(--muted); font-size: 11px; }
+.trio strong { font: 600 22px/1.2 var(--display); }
+.note { font-size: 12.5px; color: var(--muted); }
+.warn { border-left: 3px solid var(--behind); padding: 6px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; font-size: 12.5px; }
+table { border-collapse: collapse; width: 100%; }
+.ctx th, .ctx td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; font-size: 12.5px; }
+.ctx th:first-child, .ctx td:first-child { text-align: left; }
+.ctx th { color: var(--muted); font-weight: 500; }
+.peers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.peers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.peers button { background: none; border: 0; padding: 0; text-align: left; color: var(--ink); width: 100%; }
+.peers button:hover b { text-decoration: underline; }
+.peers small { color: var(--muted); display: block; }
+.peers .r { text-align: right; font-variant-numeric: tabular-nums; }
+.strip text { fill: var(--muted); font-size: 10.5px; }
+
+/* Table */
+.tablecard { overflow: hidden; }
+.tablehead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 14px; }
+.tablewrap { overflow: auto; max-height: 520px; border-top: 1px solid var(--line); }
+#tbl th { position: sticky; top: 0; background: var(--panel2); text-align: left; padding: 8px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
+#tbl th.n, #tbl td.n { text-align: right; }
+#tbl td { padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+#tbl tbody tr { cursor: pointer; }
+#tbl tbody tr:hover, #tbl tbody tr.sel { background: var(--panel2); }
+#tbl th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 9px; }
+#tbl th[aria-sort="descending"]::after { content: " \25BC"; font-size: 9px; }
+.gapcell { font-weight: 600; }
+details { padding: 12px 14px; }
+summary { cursor: pointer; font-weight: 600; }
+details p, details li { max-width: 82ch; color: var(--muted); }
+details h3 { font-size: 13px; margin: 14px 0 4px; }
+.foot { color: var(--muted); font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) { .school { transition: opacity .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Orange County peer schools explorer</h1>
+    <p class="lede" id="lede">Loading schools…</p>
+  </header>
+
+  <section class="card filters" aria-label="Filters">
+    <div class="field"><label for="f-search">Find a school, district or city</label><input id="f-search" type="search" placeholder="e.g. Oxford, Santa Ana"></div>
+    <div class="field"><label for="f-span">Grades served</label><select id="f-span"></select></div>
+    <div class="field"><label for="f-district">District</label><select id="f-district"></select></div>
+    <div class="field"><label for="f-charter">School type</label>
+      <select id="f-charter"><option value="">All schools</option><option value="0">District-run</option><option value="1">Charter</option></select></div>
+    <div class="field"><label for="f-show">Show</label>
+      <select id="f-show">
+        <option value="all">All schools</option>
+        <option value="clear">Clear gaps only</option>
+        <option value="better">Better than peers</option>
+        <option value="behind">Behind peers</option>
+        <option value="review">Flagged for review</option>
+      </select></div>
+    <div class="field"><label for="f-k">Minimum gap: <span id="k-out" class="num"></span></label>
+      <input id="f-k" type="range" min="0.5" max="2.5" step="0.25" value="1">
+      <span class="k-note" id="k-note"></span></div>
+    <div class="field"><button class="btn" id="reset" type="button">Reset filters</button></div>
+  </section>
+
+  <section class="chips" id="chips" aria-live="polite"></section>
+
+  <div class="main">
+    <section class="card mapcard" aria-label="Map of schools">
+      <div class="hint">Drag to pan, scroll or pinch to zoom, click a school to see its peers.</div>
+      <svg id="map" role="img" aria-label="Map of Orange County schools colored by how their chronic absenteeism compares with similar schools"></svg>
+      <div class="maptools"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zfit" type="button" aria-label="Reset view" title="Reset view">&#8962;</button></div>
+      <div class="tip" id="tip" hidden></div>
+      <div class="legend">
+        <div class="ramp"><span>Lower absenteeism than peers</span><i></i><span>Higher</span></div>
+        <span>Dot size: enrollment</span>
+        <span>Dark outline: gap is clear and larger than the minimum</span>
+      </div>
+    </section>
+
+    <aside class="card detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <section class="card tablecard" aria-label="School list">
+    <div class="tablehead">
+      <h2 id="tbl-title" style="margin:0">Schools</h2>
+      <button class="btn" id="copy" type="button">Copy list as text</button>
+    </div>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="n">School</th><th data-k="d">District</th><th data-k="sp">Grades</th>
+          <th class="n" data-k="en">Enrollment</th><th class="n" data-k="r">Chronic absence</th>
+          <th class="n" data-k="e">Peers' average</th><th class="n" data-k="g">Gap (points)</th><th data-k="tier">Result</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>How to read this, and what it can't tell you</summary>
+      <h3>What the numbers are</h3>
+      <p><b>Chronic absence</b> is the share of students who missed at least 10% of the days they were enrolled, for all students in <span class="yr">2025-26</span>. Lower is better.</p>
+      <p><b>Peers</b> are the 15 schools most similar in context, from any district but only schools serving the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
+      <p><b>Gap</b> is a school's rate minus its peers' average. Negative means fewer absences than similar schools.</p>
+      <h3>What counts as a clear gap</h3>
+      <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (false discovery rate 10% across all schools), and it must be at least the chosen multiple of <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Moving the slider changes only the second test. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
+      <h3>Handle with care</h3>
+      <ul>
+        <li>A gap means a school differs from schools that look similar on paper. It does not say why. Local factors the data cannot see, such as programs, enrollment policies or reporting practice, can explain it.</li>
+        <li>Two schools with unusually high absence (Orange County Workforce Innovation High and Martin R. Heninger Elementary) are marked for review. They are left out of peers' averages and are not ranked, so the numbers are not distorted. That does not mean they are measurement errors.</li>
+        <li>14 schools have no peers because fewer than six schools serve their grade span. Schools new in 2025-26, virtual and independent-study schools, preschool and special-education-only programs are not included.</li>
+        <li>Per-pupil spending is for 2024-25 and comes from the state's ESSA report. Other measures are 2025-26 state files, the Census Bureau's 2020-2024 American Community Survey and CDC PLACES. Neighborhood figures belong to the census tract around the school, not to its students.</li>
+        <li>Only the all-students group is shown. Results for student groups are not in this version.</li>
+      </ul>
+    </details>
+  </section>
+  <p class="foot">Sources: California Department of Education (directory, attendance, enrollment, staffing, finance), U.S. Census Bureau ACS, CDC PLACES. Peer matching and gap tests: Schools Leading Schools project.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const svg = d3.select("#map");
+  let DATA = null, S = [], TAU = 3.9, FDR = 0.1;
+  const st = { sel: null, sortKey: "g", sortDir: 1, zoomK: 1 };
+  let proj = null, zoom = null, gRoot, gCounty, gLabels, gLinks, gDots, dots;
+
+  const fmt1 = (v) => (v == null ? "n/a" : d3.format(".1f")(v));
+  const pct = (v) => (v == null ? "n/a" : d3.format(".1f")(v) + "%");
+  const pts = (v) => (v == null ? "n/a" : (v > 0 ? "+" : v < 0 ? "\u2212" : "") + d3.format(".1f")(Math.abs(v)));
+  const money = (v) => (v == null ? "n/a" : "$" + d3.format(",")(v));
+  const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  function h(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+    }
+    for (const c of kids) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+    return e;
+  }
+
+  /* ---------- result for each school at the current threshold ---------- */
+  function kval() { return parseFloat($("f-k").value); }
+  function result(s) {
+    if (s.fl) return "review";
+    if (s.e == null || s.g == null || s.q == null) return "na";
+    if (s.q <= FDR && Math.abs(s.g) >= kval() * TAU) return s.g < 0 ? "better" : "behind";
+    return "within";
+  }
+  const RESULT_TEXT = { better: "Better than peers", behind: "Behind peers", within: "Within peer range", review: "Flagged for review", na: "No peers" };
+
+  /* ---------- filters ---------- */
+  function filtered() {
+    const q = $("f-search").value.trim().toLowerCase();
+    const span = $("f-span").value, dist = $("f-district").value, ch = $("f-charter").value, show = $("f-show").value;
+    return S.filter((s) => {
+      if (span && s.sp !== span) return false;
+      if (dist && s.d !== dist) return false;
+      if (ch !== "" && String(s.ch) !== ch) return false;
+      if (q && !(s.n + " " + s.d + " " + s.c).toLowerCase().includes(q)) return false;
+      const r = s._res;
+      if (show === "clear") return r === "better" || r === "behind";
+      if (show !== "all") return r === show;
+      return true;
+    });
+  }
+
+  /* ---------- map ---------- */
+  function colorFor(g) {
+    if (g == null) return cssVar("--neutral");
+    const t = Math.max(-1, Math.min(1, g / 12));
+    const mid = cssVar("--neutral");
+    return t < 0 ? d3.interpolateRgb(mid, cssVar("--better"))(-t) : d3.interpolateRgb(mid, cssVar("--behind"))(t);
+  }
+  const radius = (s) => (2.5 + Math.sqrt(s.en) / 11) / Math.pow(st.zoomK, 0.55);
+
+  function buildProjection(W, H) {
+    const rings = DATA.county.rings, lat0 = 33.72, cx = Math.cos(lat0 * Math.PI / 180);
+    const flat = rings.flat();
+    const xs = flat.map((p) => p[0] * cx), ys = flat.map((p) => -p[1]);
+    const x0 = d3.min(xs), x1 = d3.max(xs), y0 = d3.min(ys), y1 = d3.max(ys);
+    const pad = 16, k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
+    const ox = (W - k * (x1 - x0)) / 2 - k * x0, oy = (H - k * (y1 - y0)) / 2 - k * y0;
+    return (lon, lat) => [lon * cx * k + ox, -lat * k + oy];
+  }
+
+  function drawMap() {
+    const el = $("map"), W = el.clientWidth || 600, H = el.clientHeight || 500;
+    svg.selectAll("*").remove();
+    proj = buildProjection(W, H);
+    gRoot = svg.append("g");
+    gCounty = gRoot.append("g"); gLabels = gRoot.append("g"); gLinks = gRoot.append("g"); gDots = gRoot.append("g");
+    gCounty.selectAll("path").data(DATA.county.rings).join("path").attr("class", "county")
+      .attr("d", (r) => "M" + r.map((p) => proj(p[0], p[1]).join(",")).join("L") + "Z");
+
+    S.forEach((s) => { s._xy = proj(s.lon, s.lat); });
+    // label the busiest cities at the average position of their schools
+    const byCity = d3.rollups(S, (v) => ({ n: v.length, x: d3.mean(v, (s) => s._xy[0]), y: d3.mean(v, (s) => s._xy[1]) }), (s) => s.c)
+      .sort((a, b) => b[1].n - a[1].n).slice(0, 9);
+    gLabels.selectAll("text").data(byCity).join("text").attr("class", "citylabel")
+      .attr("x", (d) => d[1].x).attr("y", (d) => d[1].y).text((d) => d[0]);
+
+    dots = gDots.selectAll("circle").data(S, (s) => s.i).join("circle")
+      .attr("cx", (s) => s._xy[0]).attr("cy", (s) => s._xy[1])
+      .on("mousemove", (ev, s) => showTip(ev, s)).on("mouseleave", hideTip)
+      .on("click", (ev, s) => { ev.stopPropagation(); select(s.i); });
+    svg.on("click", () => select(null));
+
+    zoom = d3.zoom().scaleExtent([1, 14]).on("zoom", (ev) => {
+      gRoot.attr("transform", ev.transform);
+      st.zoomK = ev.transform.k;
+      gLabels.selectAll("text").style("font-size", 11 / Math.pow(ev.transform.k, 0.8) + "px");
+      dots.attr("r", radius);
+      drawLinks();
+    });
+    svg.call(zoom);
+    svg.call(zoom.transform, d3.zoomIdentity);
+    updateMap();
+  }
+
+  function updateMap() {
+    if (!dots) return;
+    const keep = new Set(filtered().map((s) => s.i));
+    const peers = new Set(st.sel != null ? S[st.sel].pr : []);
+    dots.attr("r", radius)
+      .attr("fill", (s) => colorFor(s.fl ? null : s.g))
+      .attr("display", (s) => (keep.has(s.i) || s.i === st.sel || peers.has(s.i) ? null : "none"))
+      .attr("opacity", (s) => (s._res === "better" || s._res === "behind" || s.i === st.sel || peers.has(s.i) ? 1 : st.sel != null ? 0.35 : 0.6))
+      .attr("class", (s) => "school" + (s._res === "better" || s._res === "behind" ? " clear" : "") + (s.i === st.sel ? " sel" : peers.has(s.i) ? " peer" : ""));
+    dots.filter((s) => s.i === st.sel || peers.has(s.i)).raise();
+    drawLinks();
+  }
+  function drawLinks() {
+    if (!gLinks) return;
+    gLinks.selectAll("*").remove();
+    if (st.sel == null) return;
+    const a = S[st.sel];
+    gLinks.selectAll("line").data(a.pr.map((i) => S[i])).join("line").attr("class", "link")
+      .attr("x1", a._xy[0]).attr("y1", a._xy[1]).attr("x2", (b) => b._xy[0]).attr("y2", (b) => b._xy[1]);
+  }
+
+  function showTip(ev, s) {
+    const tip = $("tip"), box = $("map").getBoundingClientRect();
+    tip.replaceChildren(h("b", { text: s.n }), h("span", { text: s.d }), h("br"),
+      h("span", { text: s.fl || s.e == null ? "Chronic absence " + pct(s.r) : pct(s.r) + " vs " + pct(s.e) + " expected (" + pts(s.g) + " pts)" }), h("br"),
+      h("span", { text: RESULT_TEXT[s._res] }));
+    tip.hidden = false;
+    const x = ev.clientX - box.left + 14, y = ev.clientY - box.top + 24 + 28;
+    tip.style.left = Math.min(x, box.width - 250) + "px";
+    tip.style.top = Math.min(y, box.height - 90) + "px";
+  }
+  const hideTip = () => { $("tip").hidden = true; };
+
+  /* ---------- summary + table ---------- */
+  function renderSummary(rows) {
+    const c = { better: 0, behind: 0, within: 0, review: 0, na: 0 };
+    rows.forEach((s) => c[s._res]++);
+    const k = kval();
+    $("chips").replaceChildren(
+      chip("better", c.better, "better than peers"), chip("behind", c.behind, "behind peers"),
+      chip("within", c.within, "within peer range"),
+      h("span", { class: "total", text: rows.length + " of " + S.length + " schools shown" + (c.review ? " (" + c.review + " flagged)" : "") }));
+    $("k-out").textContent = d3.format(".2~f")(k) + " \u00d7 " + d3.format(".1f")(TAU) + " = " + d3.format(".1f")(k * TAU) + " pts";
+    $("k-note").textContent = "Lower shows more schools; higher shows only the largest gaps.";
+  }
+  function chip(cls, n, label) {
+    const colors = { better: "var(--better)", behind: "var(--behind)", within: "var(--neutral)" };
+    return h("span", { class: "chip" }, h("i", { class: "dot", style: "background:" + colors[cls] }), h("b", { text: String(n) }), h("span", { text: label }));
+  }
+
+  function renderTable(rows) {
+    const key = st.sortKey, dir = st.sortDir;
+    const val = (s) => (key === "tier" ? RESULT_TEXT[s._res] : s[key]);
+    const sorted = rows.slice().sort((a, b) => {
+      const x = val(a), y = val(b);
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir;
+    });
+    $("tbl-title").textContent = "Schools (" + rows.length + ")";
+    document.querySelectorAll("#tbl th").forEach((th) => th.setAttribute("aria-sort", th.dataset.k === key ? (dir > 0 ? "ascending" : "descending") : "none"));
+    const tb = document.querySelector("#tbl tbody");
+    tb.replaceChildren(...sorted.map((s) => {
+      const tr = h("tr", { class: s.i === st.sel ? "sel" : "", "data-i": String(s.i) },
+        h("td", { text: s.n }), h("td", { text: s.d }), h("td", { text: s.sp }),
+        h("td", { class: "n", text: d3.format(",")(s.en) }), h("td", { class: "n", text: pct(s.r) }),
+        h("td", { class: "n", text: s.fl ? "n/a" : pct(s.e) }),
+        h("td", { class: "n gapcell", text: s.fl ? "n/a" : pts(s.g), style: "color:" + (s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind)" : "inherit") }),
+        h("td", { text: RESULT_TEXT[s._res] }));
+      return tr;
+    }));
+    renderTable.sorted = sorted;
+  }
+
+  /* ---------- detail panel ---------- */
+  const CTX = [
+    ["dis", "Low-income students", pct], ["el", "English learners", pct], ["ppe", "Spending per pupil", money],
+    ["spt", "Students per teacher", fmt1], ["yrs", "Teacher experience (yrs)", fmt1], ["inx", "Inexperienced teachers", pct],
+    ["inc", "Neighborhood income", money],
+  ];
+  function renderDetail() {
+    const box = $("detail");
+    if (st.sel == null) {
+      box.replaceChildren(h("h2", { text: "Pick a school" }),
+        h("p", { class: "empty", text: "Click a dot on the map or a row in the table. You will see the 15 schools it is compared with, where it sits among them, and how their funding, staffing and neighborhoods line up." }));
+      return;
+    }
+    const s = S[st.sel], r = s._res, peers = s.pr.map((i) => S[i]);
+    const kids = [];
+    kids.push(h("div", {}, h("h2", { text: s.n }), h("div", { class: "sub", text: s.d + " \u00b7 " + s.c + " \u00b7 Grades " + s.sp + (s.ch ? " \u00b7 Charter" : "") + " \u00b7 " + d3.format(",")(s.en) + " students" })));
+    kids.push(h("div", {}, h("span", { class: "badge " + r, text: RESULT_TEXT[r] })));
+    if (s.fl) {
+      kids.push(h("div", { class: "warn", text: "This school's chronic absence rate is unusually high even among similar schools. It is left out of peers' averages and is not ranked. Look at it directly before drawing conclusions." }));
+      kids.push(trio(s));
+    } else if (s.e == null) {
+      kids.push(h("div", { class: "warn", text: "No peers: fewer than six schools serve this grade span, so there is nothing fair to compare with." }));
+      kids.push(h("div", { class: "trio" }, cell("Chronic absence", pct(s.r)), cell("Peers' average", "n/a"), cell("Gap", "n/a")));
+    } else {
+      kids.push(trio(s));
+      kids.push(h("p", { class: "note", text: gapSentence(s, r) }));
+      kids.push(strip(s, peers));
+    }
+    if (peers.length) {
+      kids.push(h("div", {}, h("h2", { text: "Context compared with its peers" }), ctxTable(s, peers)));
+      const same = peers.filter((p) => p.d === s.d).length;
+      const li = peers.map((p) => {
+        const b = h("button", { type: "button" }, h("b", { text: p.n }), h("small", { text: p.d + " \u00b7 " + p.c + (p.d === s.d ? " (same district)" : "") }));
+        b.addEventListener("click", () => select(p.i));
+        return h("li", {}, b, h("span", { class: "r" }, h("b", { text: p.fl ? "n/a" : pct(p.r) }), h("small", { text: p.fl ? "flagged" : pts(p.g) + " vs its peers" })));
+      });
+      kids.push(h("div", {}, h("h2", { text: "Its 15 peers, most similar first" }),
+        h("p", { class: "note", text: (peers.length - same) + " of " + peers.length + " are in other districts. Click one to look at it." }),
+        h("ul", { class: "peers" }, ...li)));
+    }
+    box.replaceChildren(...kids);
+  }
+  const cell = (l, v, color) => h("div", {}, h("small", { text: l }), h("strong", { text: v, style: color ? "color:" + color : "" }));
+  function trio(s) {
+    const color = s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind)" : null;
+    return h("div", { class: "trio" }, cell("Chronic absence", pct(s.r)), cell("Peers' average", s.fl ? "n/a" : pct(s.e)), cell("Gap (points)", s.fl ? "n/a" : pts(s.g), color));
+  }
+  function gapSentence(s, r) {
+    const a = Math.abs(s.g), dir = s.g < 0 ? "lower" : "higher";
+    let t = "About " + d3.format(".1f")(a) + " points " + dir + " than its peers' average.";
+    if (r === "better" || r === "behind") t += " That is a statistically real gap and at least " + d3.format(".1f")(kval() * TAU) + " points, so it is worth a conversation.";
+    else if (s.q != null && s.q <= FDR) t += " The gap is real but smaller than " + d3.format(".1f")(kval() * TAU) + " points, a normal spread among similar schools.";
+    else t += " Within what chance and normal variation among similar schools would produce.";
+    return t;
+  }
+  function ctxTable(s, peers) {
+    const rows = CTX.map(([k, label, f]) => {
+      const vals = peers.map((p) => p[k]).filter((v) => v != null);
+      const avg = vals.length ? d3.mean(vals) : null;
+      return h("tr", {}, h("td", { text: label }), h("td", { text: f(s[k]) }), h("td", { text: f(avg == null ? null : (k === "ppe" || k === "inc" ? Math.round(avg / 10) * 10 : avg)) }));
+    });
+    return h("table", { class: "ctx" }, h("thead", {}, h("tr", {}, h("th", { text: "" }), h("th", { text: "This school" }), h("th", { text: "Peer average" }))), h("tbody", {}, ...rows));
+  }
+  function strip(s, peers) {
+    const W = 320, H = 70, m = 14;
+    const vals = peers.filter((p) => !p.fl && p.r != null).map((p) => p.r);
+    const lo = Math.min(0, d3.min(vals.concat([s.r]))), hi = Math.max(10, d3.max(vals.concat([s.r]))) * 1.05;
+    const x = d3.scaleLinear([lo, hi], [m, W - m]);
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svgEl = el("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", class: "strip", role: "img",
+      "aria-label": "Chronic absence of " + s.n + " (" + pct(s.r) + ") against its peers, whose average is " + pct(s.e) });
+    svgEl.append(el("line", { x1: m, x2: W - m, y1: 40, y2: 40, stroke: cssVar("--line"), "stroke-width": 2 }));
+    x.ticks(5).forEach((t) => {
+      svgEl.append(el("line", { x1: x(t), x2: x(t), y1: 40, y2: 45, stroke: cssVar("--muted") }));
+      const tx = el("text", { x: x(t), y: 58, "text-anchor": "middle" }); tx.textContent = t + "%"; svgEl.append(tx);
+    });
+    vals.forEach((v) => svgEl.append(el("circle", { cx: x(v), cy: 40, r: 5, fill: cssVar("--muted"), opacity: 0.55 })));
+    svgEl.append(el("line", { x1: x(s.e), x2: x(s.e), y1: 24, y2: 52, stroke: cssVar("--ink"), "stroke-width": 2 }));
+    const t1 = el("text", { x: x(s.e), y: 18, "text-anchor": s.e > (lo + hi) / 2 ? "end" : "start" }); t1.textContent = "peers' average " + pct(s.e); svgEl.append(t1);
+    svgEl.append(el("circle", { cx: x(s.r), cy: 40, r: 7.5, fill: colorFor(s.g), stroke: cssVar("--accent"), "stroke-width": 3 }));
+    const wrap = h("div", {}, h("div", { class: "note", text: "Each grey dot is one peer. The ringed dot is this school." }));
+    wrap.append(svgEl); return wrap;
+  }
+
+  /* ---------- selection and rendering ---------- */
+  function select(i) {
+    st.sel = i;
+    renderDetail(); updateMap(); renderAll(true);
+    if (i != null) { const row = document.querySelector('#tbl tr[data-i="' + i + '"]'); if (row) { const w = document.querySelector(".tablewrap"); w.scrollTop = Math.max(0, row.offsetTop - w.clientHeight / 2); } }
+  }
+  function renderAll(keepMap) {
+    S.forEach((s) => { s._res = result(s); });
+    const rows = filtered();
+    renderSummary(rows); renderTable(rows);
+    if (!keepMap) { updateMap(); renderDetail(); }
+    renderLede();
+  }
+  function renderLede() {
+    let b = 0, w = 0, n = 0;
+    S.forEach((s) => { if (s._res === "better") b++; else if (s._res === "behind") w++; if (s._res !== "na" && s._res !== "review") n++; });
+    $("lede").textContent = b + " of " + n + " ranked schools have clearly lower chronic absence than similar schools, and " + w +
+      " have clearly higher, at a minimum gap of " + d3.format(".1f")(kval() * TAU) + " points. Each school is compared with 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
+  }
+
+  function resetFilters() {
+    ["f-search", "f-span", "f-district", "f-charter"].forEach((id) => { $(id).value = ""; });
+    $("f-show").value = "all"; $("f-k").value = "1";
+    renderAll();
+  }
+
+  function init() {
+    S = DATA.schools.map((s, i) => Object.assign(s, { i }));
+    TAU = DATA.meta.tau; FDR = DATA.meta.fdr;
+    document.querySelectorAll(".yr").forEach((e) => { e.textContent = DATA.meta.year; });
+    $("tau-out").textContent = d3.format(".1f")(TAU);
+    const spans = d3.rollups(S, (v) => v.length, (s) => s.sp).sort((a, b) => b[1] - a[1]);
+    $("f-span").replaceChildren(new Option("All grade spans", ""), ...spans.map(([k, n]) => new Option(k + " (" + n + ")", k)));
+    const dists = d3.rollups(S, (v) => v.length, (s) => s.d).sort((a, b) => a[0].localeCompare(b[0]));
+    $("f-district").replaceChildren(new Option("All districts", ""), ...dists.map(([k, n]) => new Option(k + " (" + n + ")", k)));
+    ["f-search", "f-span", "f-district", "f-charter", "f-show", "f-k"].forEach((id) => $(id).addEventListener("input", () => renderAll()));
+    $("reset").addEventListener("click", resetFilters);
+    document.querySelectorAll("#tbl th").forEach((th) => th.addEventListener("click", () => {
+      const k = th.dataset.k;
+      if (st.sortKey === k) st.sortDir *= -1; else { st.sortKey = k; st.sortDir = k === "g" ? 1 : (typeof S[0][k] === "string" || k === "tier" ? 1 : -1); }
+      renderTable(filtered());
+    }));
+    document.querySelector("#tbl tbody").addEventListener("click", (ev) => {
+      const tr = ev.target.closest("tr"); if (tr) select(+tr.dataset.i);
+    });
+    $("zin").addEventListener("click", () => svg.transition().duration(200).call(zoom.scaleBy, 1.6));
+    $("zout").addEventListener("click", () => svg.transition().duration(200).call(zoom.scaleBy, 1 / 1.6));
+    $("zfit").addEventListener("click", () => svg.transition().duration(250).call(zoom.transform, d3.zoomIdentity));
+    $("copy").addEventListener("click", async () => {
+      const rows = (renderTable.sorted || []).map((s) => [s.n, s.d, s.sp, s.en, s.r, s.fl ? "" : s.e, s.fl ? "" : s.g, RESULT_TEXT[s._res]].join("\t"));
+      const text = ["School\tDistrict\tGrades\tEnrollment\tChronic absence %\tPeers' average %\tGap (points)\tResult"].concat(rows).join("\n");
+      try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied " + rows.length + " rows"; }
+      catch (e) { $("copy").textContent = "Copy was blocked here"; }
+      setTimeout(() => { $("copy").textContent = "Copy list as text"; }, 2200);
+    });
+    let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { drawMap(); renderAll(); }, 120); }).observe($("map"));
+    drawMap(); renderAll();
+  }
+
+  Promise.all([fetch("schools.json").then((r) => r.json()), fetch("county.json").then((r) => r.json())])
+    .then(([sc, co]) => { DATA = { meta: sc.meta, schools: sc.schools, county: co }; init(); })
+    .catch(() => { $("lede").textContent = "The school data could not be loaded. Reload the page, and if it still fails, ask the person who shared it."; });
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
