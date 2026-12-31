@@ -38,8 +38,11 @@ SOURCES = {
     ),
     "staffing": dict(
         level="school", join_key="cds", role="context",
-        ref_year=None, url=None,  # TODO
-        notes="Teacher experience, credential status, student-teacher ratio.",
+        ref_year="2025-26",
+        url="https://www3.cde.ca.gov/demo-downloads/staff/stex2526.txt",
+        notes="CDE Staff Experience file. Use Staff Type TCH + gender ALL (one row per "
+              "school). Experience only; credential status would need the Teaching AMO files. "
+              "Page: https://www.cde.ca.gov/ds/ad/filesstex.asp",
     ),
     "finance_district": dict(
         level="district", join_key="district code (first 7 digits of CDS)", role="context",
