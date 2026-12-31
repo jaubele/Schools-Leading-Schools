@@ -14,10 +14,12 @@ dependencies = [
     "requests",       # downloads
     "pyarrow",        # fast parquet for interim/processed tables
     "openpyxl",       # read CDE Excel workbooks
+    "geopandas",      # spatial join of schools to Census tracts
+    "shapely",
+    "pyogrio",
 ]
 
 [project.optional-dependencies]
-geo = ["geopandas", "shapely"]            # add when you reach the tract join
 dev = ["pytest", "ruff", "ipykernel"]     # tests, linting, notebooks/Positron
 
 [tool.setuptools.packages.find]

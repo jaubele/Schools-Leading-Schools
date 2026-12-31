@@ -73,10 +73,12 @@ SOURCES = {
         ref_year=None, url=None,  # TODO
         notes="Composite. Use to sanity-check clusters, not as a matching input.",
     ),
-    "tract_geocode": dict(
-        level="school", join_key="cds", role="helper",
-        ref_year=None, url=None,  # TODO: Census geocoder or TIGER tract boundaries
-        notes="Maps school latitude/longitude to a tract GEOID.",
+    "tract_boundaries": dict(
+        level="tract", join_key="tract GEOID", role="helper",
+        ref_year="2024",
+        url="https://www2.census.gov/geo/tiger/TIGER2024/TRACT/tl_2024_06_tract.zip",
+        notes="TIGER/Line California tracts, 2020-census boundaries (match ACS 2020-2024 "
+              "5-year). Spatial-joined to school lat/lon by clean/geocode_tracts.py.",
     ),
     "chronic_absenteeism": dict(
         level="school", join_key="cds", role="outcome",
