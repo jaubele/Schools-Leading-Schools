@@ -54,6 +54,8 @@ COMPARABLE_GRADE_LEVELS = {
     "Elementary-High Combination",
 }
 COMPARABLE_ED_OPS = {"Traditional"}
+# Programs the directory codes as regular schools but that are not comparable.
+NOT_COMPARABLE_NAME = r"(?i)\bpre-?k\b|preschool|adult education|\bSDC\b"
 
 
 def read_raw(path: Path) -> pd.DataFrame:
@@ -84,7 +86,9 @@ def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
     out["latitude"] = pd.to_numeric(out["latitude"], errors="coerce")
     out["longitude"] = pd.to_numeric(out["longitude"], errors="coerce")
     out["is_comparable"] = (
-        out["ed_ops"].isin(COMPARABLE_ED_OPS) & out["grade_level"].isin(COMPARABLE_GRADE_LEVELS)
+        out["ed_ops"].isin(COMPARABLE_ED_OPS)
+        & out["grade_level"].isin(COMPARABLE_GRADE_LEVELS)
+        & ~out["school"].str.contains(NOT_COMPARABLE_NAME, na=False)
     )
     return out
 

@@ -37,6 +37,7 @@ python scripts/01_build_spine.py             # school directory -> data/interim/
 python scripts/02_chronic_absenteeism.py     # downloads, cleans, writes data/interim/
 python scripts/03_outcome_table.py           # comparable schools + outcome -> data/processed/
 python scripts/04_enrollment.py              # size + demographic shares -> data/interim/
+python scripts/05_finance.py                 # school-level per-pupil spending -> data/interim/
 ```
 
 ## CDE data quirks handled

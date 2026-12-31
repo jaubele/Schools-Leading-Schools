@@ -48,8 +48,11 @@ SOURCES = {
     ),
     "finance_school": dict(
         level="school", join_key="cds", role="context",
-        ref_year=None, url=None,  # TODO: check whether ESSA school-level spending is posted
-        notes="Prefer over district finance if available.",
+        ref_year="2024-25",
+        url="https://www.cde.ca.gov/fg/ac/es/documents/essappe2425data.xlsx",
+        notes="ESSA per-pupil expenditures (XLSX, sheet 'ESSA School Data'), dollars per "
+              "pupil, school-site + central, federal + state/local. One year behind the "
+              "outcomes. Page: https://www.cde.ca.gov/fg/ac/es/essappedata.asp",
     ),
     "census_acs": dict(
         level="tract", join_key="tract GEOID", role="context",

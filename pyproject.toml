@@ -13,6 +13,7 @@ dependencies = [
     "scikit-learn",   # clustering, scaling
     "requests",       # downloads
     "pyarrow",        # fast parquet for interim/processed tables
+    "openpyxl",       # read CDE Excel workbooks
 ]
 
 [project.optional-dependencies]
