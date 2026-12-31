@@ -68,8 +68,11 @@ SOURCES = {
     ),
     "cdc_places": dict(
         level="tract", join_key="tract GEOID", role="context",
-        ref_year=None, url=None,  # TODO
-        notes="Pick 2-3 health measures. Model-based estimates, not direct counts.",
+        ref_year="2025 release",
+        url="https://data.cdc.gov/resource/yjkw-uj5s.csv",
+        notes="PLACES tract data, Socrata dataset yjkw-uj5s, filtered to California via "
+              "$where=stateabbr='CA'. Model-based adult estimates (BRFSS + ACS), so correlated "
+              "with ACS; keep the measure set small.",
     ),
     "healthy_places_index": dict(
         level="tract", join_key="tract GEOID", role="diagnostic",
