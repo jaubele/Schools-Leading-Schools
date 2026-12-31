@@ -31,8 +31,10 @@ SOURCES = {
     ),
     "enrollment": dict(
         level="school", join_key="cds", role="context",
-        ref_year=None, url=None,  # TODO
-        notes="Demographic shares (EL, race/ethnicity, SED). All-students only for now.",
+        ref_year="2025-26",
+        url="https://www3.cde.ca.gov/demo-downloads/census/cdenroll2526.txt",
+        notes="Census Day enrollment, long format (school x charter x category). "
+              "Missing category rows = 0 students. All-students totals; shares in percent.",
     ),
     "staffing": dict(
         level="school", join_key="cds", role="context",
