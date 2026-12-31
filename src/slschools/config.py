@@ -59,9 +59,12 @@ SOURCES = {
     ),
     "census_acs": dict(
         level="tract", join_key="tract GEOID", role="context",
-        ref_year=None, url=None,  # TODO
-        notes="5-year estimates. Income, poverty, education, single-parent, "
-              "renters, linguistic isolation, broadband.",
+        ref_year="2020-2024",
+        url="https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData",
+        notes="ACS 5-year table-based summary files, one national pipe-delimited file per "
+              "table (acsdt5y2024-<table>.dat). Used instead of api.census.gov, which "
+              "requires a key. Income, poverty, education, single-parent, renters, "
+              "rent burden, linguistic isolation, broadband.",
     ),
     "cdc_places": dict(
         level="tract", join_key="tract GEOID", role="context",

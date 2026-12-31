@@ -40,6 +40,7 @@ python scripts/04_enrollment.py              # size + demographic shares -> data
 python scripts/05_finance.py                 # school-level per-pupil spending -> data/interim/
 python scripts/06_staffing.py                # teacher experience -> data/interim/
 python scripts/07_geocode_tracts.py          # school -> Census tract -> data/interim/
+python scripts/08_acs.py                     # ACS tract measures -> data/interim/ (downloads ~500 MB)
 ```
 
 ## CDE data quirks handled

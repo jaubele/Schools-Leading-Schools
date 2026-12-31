@@ -17,8 +17,18 @@ def download(name: str, force: bool = False, suffix: str = ".txt") -> Path:
         print(f"[download] {dest.name} already present, skipping")
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    resp = requests.get(url, timeout=120)
-    resp.raise_for_status()
-    dest.write_bytes(resp.content)
-    print(f"[download] saved {dest} ({len(resp.content):,} bytes)")
+    return fetch(url, dest)
+
+
+def fetch(url: str, dest: Path) -> Path:
+    """Stream `url` to `dest` (files can be >100 MB). Writes to a temp name first."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".part")
+    with requests.get(url, timeout=300, stream=True) as resp:
+        resp.raise_for_status()
+        with open(tmp, "wb") as f:
+            for chunk in resp.iter_content(chunk_size=1 << 20):
+                f.write(chunk)
+    tmp.replace(dest)
+    print(f"[download] saved {dest} ({dest.stat().st_size:,} bytes)")
     return dest
