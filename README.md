@@ -45,6 +45,7 @@ python scripts/09_places.py                  # CDC PLACES health measures -> dat
 python scripts/10_context_matrix.py          # all context -> data/processed/context_matrix.parquet
 python scripts/11_peer_groups.py             # clusters + nearest-neighbour peers -> data/processed/
 python scripts/12_evaluate_and_rank.py       # do peers predict the outcome? rank gaps vs peers
+python scripts/13_significance.py            # which gaps exceed chance? tiers + selectivity
 ```
 
 ## How peers are defined
