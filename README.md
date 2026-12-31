@@ -47,6 +47,15 @@ python scripts/11_peer_groups.py             # clusters + nearest-neighbour peer
 python scripts/12_evaluate_and_rank.py       # do peers predict the outcome? rank gaps vs peers
 ```
 
+## How peers are defined
+
+- Schools are matched **only with schools serving the same grade span** (K-5 with K-5,
+  9-12 with 9-12; TK is treated as K). Spans with fewer than 6 schools get no peers and are listed.
+- Matching uses context only (resources, students, community; equal weight per group).
+  Race/ethnicity shares are deliberately excluded from matching.
+- Reference values are cleaned of statistical outliers (robust z > 4); flagged schools are
+  listed for review, not ranked. Matching never sees outcomes.
+
 ## CDE data quirks handled
 
 - Delimiter varies between releases (detected from the header).

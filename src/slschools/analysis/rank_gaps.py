@@ -16,9 +16,13 @@ import numpy as np
 import pandas as pd
 
 
-def level_baseline(df: pd.DataFrame, outcome: str) -> pd.Series:
-    """Leave-one-out mean of the outcome across the school's grade level."""
-    g = df.groupby("grade_level")[outcome]
+def level_baseline(df: pd.DataFrame, outcome: str, by: str = "age_group") -> pd.Series:
+    """Leave-one-out mean of the outcome across schools serving the same grade span.
+
+    This is the bar a peer method must beat: matching on age range alone already helps,
+    so the peer methods have to add something beyond it.
+    """
+    g = df.groupby(by)[outcome]
     n, tot = g.transform("count"), g.transform("sum")
     return (tot - df[outcome]) / (n - 1)
 
@@ -59,3 +63,30 @@ def rank_gaps(df: pd.DataFrame, expected: pd.Series, outcome: str) -> pd.DataFra
     out = df.assign(expected=expected, gap=df[outcome] - expected)
     out["gap_pctile_in_level"] = out.groupby("grade_level")["gap"].rank(pct=True)
     return out
+
+
+def flag_outliers(gap: pd.Series, by: pd.Series, z: float = 4.0) -> pd.Series:
+    """True where a school's gap is extreme relative to its group (robust z using the
+    median and MAD, so the outliers themselves do not hide each other)."""
+    med = gap.groupby(by).transform("median")
+    mad = (gap - med).abs().groupby(by).transform("median") * 1.4826
+    return ((gap - med) / mad.replace(0, np.nan)).abs().gt(z).fillna(False)
+
+
+def expected_without_outliers(df: pd.DataFrame, peers: pd.DataFrame, outcome: str,
+                              z: float = 4.0, by: str = "grade_level"):
+    """Two-pass expected outcome.
+
+    Pass 1 finds schools whose gap vs their peers is extreme. Pass 2 recomputes every
+    school's expectation with those schools REMOVED FROM THE PEER AVERAGES, so one
+    anomalous school (e.g. a credit-recovery programme) cannot distort its neighbours'
+    benchmarks. Flagged schools are not ranked; they are listed for human review.
+    Matching itself never sees outcomes; only the reference values are cleaned.
+
+    Returns (expected, flagged).
+    """
+    gap1 = df[outcome] - expected_from_peers(df, peers, outcome)
+    flagged = flag_outliers(gap1, df[by], z)
+    cleaned = df.assign(**{outcome: df[outcome].mask(flagged)})
+    expected = expected_from_peers(cleaned, peers, outcome)
+    return expected, flagged

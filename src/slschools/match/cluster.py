@@ -18,13 +18,8 @@ from sklearn.metrics import silhouette_score
 
 from slschools.features.context_matrix import FEATURE_GROUPS, scale_within_level
 
-MIN_SCHOOLS_TO_CLUSTER = 20      # smaller grade levels become one group, not clustered
-LEVEL_CODE = {
-    "Elementary": "ELEM",
-    "Intermediate/Middle/Junior High": "MID",
-    "High School": "HIGH",
-    "Elementary-High Combination": "COMBO",
-}
+MIN_SCHOOLS_TO_CLUSTER = 20      # a grade span with fewer schools becomes one group, not split
+MIN_GROUP_SIZE = 6               # a grade span with fewer schools has no usable peers at all
 
 
 def feature_weights(groups: dict[str, list[str]] = FEATURE_GROUPS) -> pd.Series:
@@ -70,24 +65,28 @@ def choose_k(profile: pd.DataFrame) -> int:
 
 def assign_clusters(matrix: pd.DataFrame, min_size: int = 8, target_size: int = 20,
                     groups: dict[str, list[str]] = FEATURE_GROUPS):
-    """Cluster each grade level separately. Returns (labels DataFrame, k profile per level).
+    """Cluster WITHIN each grade span (age_group), so a cluster never mixes age ranges.
 
-    Candidate k runs from 2 to n // target_size; levels with fewer than
-    MIN_SCHOOLS_TO_CLUSTER schools become a single group (too few to split).
+    Features are z-scored within grade level (a common scale), then each age group is
+    clustered separately. Candidate k runs from 2 to n // target_size; an age group below
+    MIN_SCHOOLS_TO_CLUSTER is one group; below MIN_GROUP_SIZE its schools get no cluster
+    (cluster is NaN: they have too few same-age schools to be compared).
+
+    Returns (labels DataFrame with cds + cluster, k profile per age group).
     """
     Z = weighted_scaled(matrix, groups)
-    out, profiles = [], {}
-    for level, idx in matrix.groupby("grade_level").groups.items():
+    labels = pd.Series(np.nan, index=matrix.index, dtype="object")
+    profiles = {}
+    for age, idx in matrix.dropna(subset=["age_group"]).groupby("age_group").groups.items():
         n = len(idx)
+        if n < MIN_GROUP_SIZE:
+            continue
         if n < MIN_SCHOOLS_TO_CLUSTER:
             lab = np.zeros(n, dtype=int)
         else:
             X = Z.loc[idx].to_numpy()
             prof = k_profile(X, range(2, max(2, n // target_size) + 1), min_size)
-            profiles[level] = prof
+            profiles[age] = prof
             lab = ward_labels(X, choose_k(prof))
-        short = LEVEL_CODE.get(level, level.upper().replace(" ", "_"))
-        ids = [f"{short}-{c + 1:02d}" for c in lab]
-        out.append(pd.DataFrame({"cds": matrix.loc[idx, "cds"].to_numpy(), "cluster": ids},
-                                index=idx))
-    return pd.concat(out).loc[matrix.index], profiles
+        labels.loc[idx] = [f"{age}-{c + 1:02d}" for c in lab]
+    return pd.DataFrame({"cds": matrix["cds"], "cluster": labels}), profiles

@@ -18,6 +18,8 @@ Design choices (all editable here):
 Output is UNSCALED. Scale within grade level at clustering time (scale_within_level).
 """
 
+import re
+
 import numpy as np
 import pandas as pd
 
@@ -44,6 +46,21 @@ CORE = ["enroll_total", "ppe_total", "teacher_count", "acs_median_income"]
 HEALTH_MEASURES = ["places_mental_distress", "places_obesity", "places_no_insurance",
                    "places_fair_poor_health", "places_short_sleep"]   # asthma excluded: no signal
 ID_COLS = ["cds", "school", "district", "charter", "grade_level", "grade_span", "city"]
+
+
+def normalize_span(span) -> str | None:
+    """'TK-5' -> 'K-5'; 'k-6' -> 'K-6'; anything unparseable -> None (no peers).
+
+    Schools are only ever matched with schools serving the SAME grade span, so this is the
+    'same age range' key. TK is treated as K (same age cohort for our purposes).
+    """
+    if span is None or (not isinstance(span, str) and pd.isna(span)):
+        return None
+    m = re.fullmatch(r"(TK|K|\d{1,2})-(K|\d{1,2})", span.upper().replace(" ", ""))
+    if not m:
+        return None
+    low, high = m.groups()
+    return f"{'K' if low == 'TK' else low}-{high}"
 WINSOR = (0.01, 0.99)
 
 
@@ -64,6 +81,9 @@ def build_context_matrix(spine, enrollment, finance, staffing, acs, places,
         ("places", places, [c for c in places.columns if c.startswith("places_")]),
     ]:
         m = safe_merge(m, _cols(df, cols), on="cds", how="left", validate="one_to_one", name=name)
+
+    # --- same-age-range key ---
+    m["age_group"] = m["grade_span"].map(normalize_span)
 
     # --- derived variables ---
     m["students_per_teacher"] = m["enroll_total"] / m["teacher_count"]
@@ -88,7 +108,7 @@ def build_context_matrix(spine, enrollment, finance, staffing, acs, places,
     X = X.fillna(X.groupby(m["grade_level"]).transform("median")).fillna(X.median())
     lo, hi = X.quantile(WINSOR[0]), X.quantile(WINSOR[1])
     X = X.clip(lower=lo, upper=hi, axis=1)
-    return (pd.concat([m[ID_COLS + ["n_imputed"]], X, m[DESCRIPTIVE]], axis=1),
+    return (pd.concat([m[ID_COLS + ["age_group", "n_imputed"]], X, m[DESCRIPTIVE]], axis=1),
             dropped.reset_index(drop=True))
 
 

@@ -15,7 +15,8 @@ def matrix(n_per=30, seed=1):
     for level, n in [("Elementary", 2 * n_per), ("High School", 10)]:
         for i in range(n):
             shift = 0 if i < n // 2 else 6
-            r = {"cds": f"{level[:2]}{i:03d}", "grade_level": level}
+            r = {"cds": f"{level[:2]}{i:03d}", "grade_level": level,
+                 "age_group": "K-5" if level == "Elementary" else "9-12"}
             r.update({f: rng.normal(shift, 1) for f in cm.FEATURES})
             rows.append(r)
     return pd.DataFrame(rows)
@@ -36,7 +37,7 @@ def test_clusters_separate_levels_and_recover_blobs():
     m = matrix()
     labels, _ = cl.assign_clusters(m, min_size=8, target_size=20)
     lab = labels.set_index("cds")["cluster"]
-    assert lab[m.cds[m.grade_level == "Elementary"]].str.startswith("ELEM").all()
+    assert lab[m.cds[m.grade_level == "Elementary"]].str.startswith("K-5-").all()
     # high school has 10 schools (< MIN_SCHOOLS_TO_CLUSTER): a single group
     assert lab[m.cds[m.grade_level == "High School"]].nunique() == 1
     elem = lab[[c for c in m.cds if c.startswith("El")]]
@@ -56,7 +57,7 @@ def test_peer_sets_exclude_self_and_stay_in_level_and_blob():
 
 def test_rank_gaps_leaves_self_out():
     df = pd.DataFrame({"cds": list("abcdefg"), "grade_level": "Elementary",
-                       "cluster": "ELEM-01", "y": [1.0, 2, 3, 4, 5, 6, 100]})
+                       "age_group": "K-6", "cluster": "K-6-01", "y": [1.0, 2, 3, 4, 5, 6, 100]})
     exp = rg.expected_from_clusters(df, "y", min_peers=3)
     assert exp[0] == pytest.approx((2 + 3 + 4 + 5 + 6 + 100) / 6)   # excludes y=1
     base = rg.level_baseline(df, "y")
@@ -72,3 +73,59 @@ def test_peer_expected_needs_enough_peers_with_outcome():
     assert e.isna().all()                      # a has only 1 peer with an outcome, b has 1
     e1 = rg.expected_from_peers(df, peers, "y", min_peers=1)
     assert e1.tolist()[:2] == [2.0, 1.0] and np.isnan(e1.iloc[2])
+
+
+def two_span_matrix(seed=2):
+    """Same grade level, two grade spans with IDENTICAL feature distributions."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for span, n in [("K-5", 40), ("K-6", 40), ("K-4", 3)]:
+        for i in range(n):
+            r = {"cds": f"{span}-{i:03d}", "grade_level": "Elementary", "age_group": span}
+            r.update({f: rng.normal(0, 1) for f in cm.FEATURES})
+            rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def test_schools_only_matched_within_same_grade_span():
+    m = two_span_matrix()
+    peers = peer_sets(m, n_peers=10)
+    span = m.set_index("cds")["age_group"]
+    assert (peers["cds"].map(span) == peers["peer_cds"].map(span)).all()
+    labels, _ = cl.assign_clusters(m)
+    lab = labels.set_index("cds")["cluster"]
+    for c in lab.dropna().unique():                      # no cluster mixes spans
+        assert span[lab[lab == c].index].nunique() == 1
+
+
+def test_span_with_too_few_schools_gets_no_peers_or_cluster():
+    m = two_span_matrix()
+    peers = peer_sets(m)
+    assert not peers["cds"].str.startswith("K-4").any()
+    assert not peers["peer_cds"].str.startswith("K-4").any()
+    labels, _ = cl.assign_clusters(m)
+    assert labels.set_index("cds").loc[[c for c in m.cds if c.startswith("K-4")], "cluster"].isna().all()
+
+
+@pytest.mark.parametrize("raw,expected", [("K-6", "K-6"), ("tk-5", "K-5"), (" 7 - 8", "7-8"),
+                                          ("Ungraded", None), (None, None), ("K", None)])
+def test_normalize_span(raw, expected):
+    assert cm.normalize_span(raw) == expected
+
+
+def test_flag_outliers_is_robust_and_group_aware():
+    gap = pd.Series([0.1, -0.2, 0.0, 0.3, -0.1, 0.2, 40.0,       # group a: one extreme
+                     5.0, 5.1, 4.9, 5.2, 5.0])                    # group b: tight, no outlier
+    by = pd.Series(list("aaaaaaa") + list("bbbbb"))
+    flag = rg.flag_outliers(gap, by, z=4)
+    assert flag.tolist() == [False] * 6 + [True] + [False] * 5
+
+
+def test_outlier_is_removed_from_neighbours_benchmark():
+    cds = [f"s{i}" for i in range(8)]
+    df = pd.DataFrame({"cds": cds, "grade_level": "Elementary",
+                       "y": [10.0, 10.2, 9.8, 10.1, 9.9, 10.0, 10.3, 90.0]})
+    peers = pd.DataFrame([(c, p) for c in cds for p in cds if p != c], columns=["cds", "peer_cds"])
+    exp, flagged = rg.expected_without_outliers(df, peers, "y", z=4)
+    assert flagged.tolist() == [False] * 7 + [True]
+    assert exp.iloc[0] == pytest.approx(10.05, abs=0.1)         # not dragged up by the 90
