@@ -11,14 +11,15 @@ SOURCE
 
 OUTPUT COLUMNS
     cds, school, district, district_type, status, charter, school_type,
-    ed_ops, grade_level, grade_span, city, zip, latitude, longitude,
-    is_comparable (bool)
+    ed_ops, virtual, grade_level, grade_span, city, zip, latitude, longitude,
+    is_virtual (bool), is_comparable (bool)
 
 WHAT "COMPARABLE" MEANS
     A traditional or charter K-12-style school that serves students directly.
     Excluded: district-office records (school name "No Data"), preschool and adult
     programs, special education, continuation, community day, court and other
-    alternative settings. Their outcomes are not comparable to a regular school's,
+    alternative settings, and virtual / independent-study schools (their attendance
+    is measured and experienced differently). Their outcomes are not comparable to a regular school's,
     and including them distorts rankings.
 """
 
@@ -39,6 +40,7 @@ KEEP = {
     "charter": "charter",
     "soctype": "school_type",
     "edopsname": "ed_ops",
+    "virtual": "virtual",
     "eilname": "grade_level",
     "gsserved": "grade_span",
     "city": "city",
@@ -54,6 +56,11 @@ COMPARABLE_GRADE_LEVELS = {
     "Elementary-High Combination",
 }
 COMPARABLE_ED_OPS = {"Traditional"}
+# CDE 'Virtual' codes: F = exclusively virtual, V = primarily virtual, C = primarily
+# classroom (some virtual options: stays comparable), N = not virtual.
+VIRTUAL_CODES = {"F", "V"}
+# Independent-study / online programmes the code above misses (e.g. coded 'C').
+VIRTUAL_NAME = r"(?i)\b(?:online|virtual|independent study|opportunities for learning)\b"
 # Programs the directory codes as regular schools but that are not comparable.
 NOT_COMPARABLE_NAME = r"(?i)\bpre-?k\b|preschool|adult education|\bSDC\b"
 
@@ -85,8 +92,11 @@ def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
     out["charter"] = out["charter"].map({"Y": True, "N": False})
     out["latitude"] = pd.to_numeric(out["latitude"], errors="coerce")
     out["longitude"] = pd.to_numeric(out["longitude"], errors="coerce")
+    out["is_virtual"] = (out["virtual"].isin(VIRTUAL_CODES)
+                         | out["school"].str.contains(VIRTUAL_NAME, na=False))
     out["is_comparable"] = (
         out["ed_ops"].isin(COMPARABLE_ED_OPS)
+        & ~out["is_virtual"]
         & out["grade_level"].isin(COMPARABLE_GRADE_LEVELS)
         & ~out["school"].str.contains(NOT_COMPARABLE_NAME, na=False)
     )

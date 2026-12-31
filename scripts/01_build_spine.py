@@ -12,6 +12,9 @@ def main() -> None:
     spine.to_parquet(config.INTERIM / "spine.parquet", index=False)
     print(f"Spine: {len(spine)} active school entries, {int(spine['is_comparable'].sum())} comparable")
     print(spine.loc[~spine["is_comparable"], "school_type"].value_counts(dropna=False).to_string())
+    v = spine[spine["is_virtual"]]
+    print(f"\nExcluded as virtual / independent study ({len(v)}):")
+    print(v[["school", "district", "virtual"]].to_string(index=False))
 
 
 if __name__ == "__main__":

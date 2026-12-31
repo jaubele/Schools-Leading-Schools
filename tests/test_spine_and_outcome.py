@@ -7,13 +7,14 @@ from slschools.acquire import school_directory as sd
 from slschools.features.outcome_matrix import build_absenteeism_outcome
 
 COLS = ["CDSCode", "StatusType", "County", "District", "School", "DOCType", "Charter",
-        "SOCType", "EdOpsName", "EILName", "GSserved", "City", "Zip", "Latitude", "Longitude"]
+        "SOCType", "EdOpsName", "EILName", "GSserved", "City", "Zip", "Latitude", "Longitude",
+        "Virtual"]
 
 
 def row(cds, school="S", status="Active", county="Orange", edops="Traditional",
-        eil="Elementary", soc="Elementary Schools (Public)"):
+        eil="Elementary", soc="Elementary Schools (Public)", virtual="N"):
     return [cds, status, county, "Dist", school, "Unified School District", "N", soc, edops,
-            eil, "K-5", "Irvine", "92602", "33.7", "-117.8"]
+            eil, "K-5", "Irvine", "92602", "33.7", "-117.8", virtual]
 
 
 @pytest.fixture
@@ -26,6 +27,9 @@ def directory(tmp_path):
         row("30666700000003", "Closed One", status="Closed"),
         row("19666700000009", "LA School", county="Los Angeles"),
         row("30666700000004", "Preschool", eil="Preschool"),
+        row("30666700000005", "Cyber Academy", virtual="F"),                 # exclusively virtual
+        row("30666700000006", "Hybrid Elementary", virtual="C"),             # classroom: kept
+        row("30666700000007", "Opportunities for Learning - X", virtual="C"),  # by name
     ]
     p = tmp_path / "dir.txt"
     p.write_text("\n".join("\t".join(r) for r in rows), encoding="utf-8")
@@ -34,7 +38,8 @@ def directory(tmp_path):
 
 def test_filters_to_active_orange_schools(directory):
     df = sd.clean_columns(sd.filter_orange_active(sd.read_raw(directory)))
-    assert set(df["school"]) == {"Regular", "Continuation", "Preschool"}
+    assert set(df["school"]) == {"Regular", "Continuation", "Preschool", "Cyber Academy",
+                                 "Hybrid Elementary", "Opportunities for Learning - X"}
 
 
 def test_comparable_flag(directory):
@@ -55,3 +60,12 @@ def test_outcome_join_drops_small_suppressed_and_missing():
     })
     out = build_absenteeism_outcome(spine, absent)
     assert out["cds"].tolist() == ["a"]  # b too small, c suppressed, d missing, e not comparable
+
+
+def test_virtual_and_independent_study_excluded_but_classroom_kept(directory):
+    df = sd.clean_columns(sd.filter_orange_active(sd.read_raw(directory))).set_index("school")
+    assert df.loc["Cyber Academy", "is_virtual"] and not df.loc["Cyber Academy", "is_comparable"]
+    assert df.loc["Opportunities for Learning - X", "is_virtual"]
+    assert not df.loc["Opportunities for Learning - X", "is_comparable"]
+    assert not df.loc["Hybrid Elementary", "is_virtual"] and df.loc["Hybrid Elementary", "is_comparable"]
+    assert df.loc["Regular", "is_comparable"]
