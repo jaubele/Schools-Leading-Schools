@@ -42,6 +42,7 @@ python scripts/06_staffing.py                # teacher experience -> data/interi
 python scripts/07_geocode_tracts.py          # school -> Census tract -> data/interim/
 python scripts/08_acs.py                     # ACS tract measures -> data/interim/ (downloads ~500 MB)
 python scripts/09_places.py                  # CDC PLACES health measures -> data/interim/
+python scripts/10_context_matrix.py          # all context -> data/processed/context_matrix.parquet
 ```
 
 ## CDE data quirks handled
