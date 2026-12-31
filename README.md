@@ -33,7 +33,9 @@ data/              raw / interim / processed (NOT committed)
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
+python scripts/01_build_spine.py             # school directory -> data/interim/spine.parquet
 python scripts/02_chronic_absenteeism.py     # downloads, cleans, writes data/interim/
+python scripts/03_outcome_table.py           # comparable schools + outcome -> data/processed/
 ```
 
 ## CDE data quirks handled
@@ -42,6 +44,9 @@ python scripts/02_chronic_absenteeism.py     # downloads, cleans, writes data/in
 - `*` marks suppressed values; flagged before numeric conversion.
 - CDS codes are read as strings and zero-padded (county 2 + district 5 + school 7).
 - State/county/district aggregate rows and subgroup rows are filtered out.
+- District records in the directory (school name "No Data") and non-comparable settings
+  (continuation, community day, alternative, special ed, preschool, adult) are excluded
+  from the comparison set via the `is_comparable` flag.
 
 ## Data
 

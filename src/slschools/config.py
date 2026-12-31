@@ -23,8 +23,11 @@ TARGET_YEAR = "2025-26"
 SOURCES = {
     "school_directory": dict(
         level="school", join_key="cds", role="spine",
-        ref_year=None, url=None,  # TODO
-        notes="CDE public schools file. Defines which schools exist.",
+        ref_year="2025-26",
+        url="https://sd.cde.ca.gov/schooldirectory/report?rid=dl1&tp=txt",
+        notes="CDE public schools file (dl1), a live snapshot rather than a versioned "
+              "year, so record the download date. Defines which schools exist; "
+              "'No Data' school name = district record.",
     ),
     "enrollment": dict(
         level="school", join_key="cds", role="context",

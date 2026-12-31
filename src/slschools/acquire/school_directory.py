@@ -2,128 +2,102 @@
 acquire/school_directory.py
 
 PURPOSE
-    Build the "spine": one row per active Orange County school, keyed by the
+    Build the "spine": one row per active Orange County school entry, keyed by the
     14-character CDS code. Every other source gets joined onto this table.
 
 SOURCE
-    CDE Public Schools and Districts file (tab-delimited text, often named
-    pubschls.txt). The URL belongs in config.py. Confirm it resolves.
+    CDE Public Schools and Districts file (tab-delimited, ~46 columns), the "dl1"
+    download linked from https://www.cde.ca.gov/ds/si/ds/pubschls.asp.
 
-TARGET SHAPE (what read_spine() should return)
-    cds            str, exactly 14 chars, unique         e.g. "30666700000000"
-    school         str
-    district       str
-    status         str   (all "Active" after filtering)
-    charter        bool
-    grade_span     str   (e.g. "K-5"; the EIL / GS columns)
-    latitude       float (may be NaN)
-    longitude      float (may be NaN)
+OUTPUT COLUMNS
+    cds, school, district, district_type, status, charter, school_type,
+    ed_ops, grade_level, grade_span, city, zip, latitude, longitude,
+    is_comparable (bool)
 
-R EQUIVALENT
-    readr::read_tsv(col_types = cols(.default = "c")) |>
-        filter(County == "Orange", StatusType == "Active") |>
-        select(...)
-
-HOW TO WORK
-    Fill in one TODO at a time, run the file, and read the output.
-    Column names below are from memory. Check them against the real header
-    (step 1 prints it) before trusting them.
+WHAT "COMPARABLE" MEANS
+    A traditional or charter K-12-style school that serves students directly.
+    Excluded: district-office records (school name "No Data"), preschool and adult
+    programs, special education, continuation, community day, court and other
+    alternative settings. Their outcomes are not comparable to a regular school's,
+    and including them distorts rankings.
 """
 
 from pathlib import Path
 
 import pandas as pd
 
-# TODO: import the directory URL/path from config.py once you've added it, e.g.
-#   from config import DIRECTORY_PATH
-DIRECTORY_PATH = Path("data/raw/pubschls.txt")  # placeholder, edit me
+from slschools import config
+from slschools.clean import cde_quirks as q
 
-
-# Columns to keep, mapped from raw name -> your clean name.
-# TODO: confirm each raw name against the header printed in step 1.
+# normalized raw column name -> clean name (see q.normalize_name)
 KEEP = {
-    "CDSCode": "cds",
-    "School": "school",
-    "District": "district",
-    "StatusType": "status",
-    "Charter": "charter",
-    "EILCode": "grade_span",
-    "Latitude": "latitude",
-    "Longitude": "longitude",
+    "cdscode": "cds",
+    "school": "school",
+    "district": "district",
+    "doctype": "district_type",
+    "statustype": "status",
+    "charter": "charter",
+    "soctype": "school_type",
+    "edopsname": "ed_ops",
+    "eilname": "grade_level",
+    "gsserved": "grade_span",
+    "city": "city",
+    "zip": "zip",
+    "latitude": "latitude",
+    "longitude": "longitude",
 }
+
+COMPARABLE_GRADE_LEVELS = {
+    "Elementary",
+    "Intermediate/Middle/Junior High",
+    "High School",
+    "Elementary-High Combination",
+}
+COMPARABLE_ED_OPS = {"Traditional"}
 
 
 def read_raw(path: Path) -> pd.DataFrame:
-    """Read the raw directory file with every column as a string.
-
-    Why strings: CDS codes have leading zeros that numeric parsing destroys.
-    Hints:
-      - pd.read_csv(..., sep=?, dtype=?)
-      - CDE delimiters drift between releases. Print df.shape. If you get one
-        giant column, the separator is wrong.
-      - If you hit a UnicodeDecodeError, look up the `encoding` argument.
-    """
-    # TODO
-    raise NotImplementedError
+    """All columns as strings, normalized names, CDE 'No Data' treated as missing."""
+    df = q.read_cde(path)
+    missing = [c for c in KEEP if c not in df.columns]
+    if missing:
+        raise ValueError(f"Expected columns not found: {missing}\nActual: {list(df.columns)}")
+    return df
 
 
 def filter_orange_active(df: pd.DataFrame) -> pd.DataFrame:
-    """Keep only active schools in Orange County.
-
-    Hints:
-      - Which columns hold county and status? Look at df.columns.
-      - Check the actual values first: df["StatusType"].value_counts()
-      - The file also holds district and county-office rows with no school
-        name. Decide whether to drop those here (hint: School column).
-      - Use .copy() on the result to avoid SettingWithCopyWarning later.
-    """
-    # TODO
-    raise NotImplementedError
+    """Active entries in Orange County that are real schools (not district records)."""
+    keep = (
+        (df["county"].str.strip() == config.COUNTY_NAME)
+        & (df["statustype"].str.strip() == "Active")
+        & (df["cdscode"].str.strip().str[:2] == config.COUNTY_CODE)
+        & (df["school"].str.strip() != "No Data")   # district-office / district-level rows
+    )
+    return df.loc[keep].copy()
 
 
 def clean_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Select and rename columns using KEEP, then fix types.
-
-    Hints:
-      - df[list(KEEP)] selects; .rename(columns=KEEP) renames.
-      - charter arrives as text ("Y"/"N" or similar). Turn it into a bool.
-      - latitude and longitude need pd.to_numeric(..., errors="coerce").
-      - cds: strip whitespace, then check the length. Pad with zfill(14) only
-        if you find shorter codes.
-    """
-    # TODO
-    raise NotImplementedError
+    out = df[list(KEEP)].rename(columns=KEEP).copy()
+    for c in out.columns:
+        out[c] = out[c].str.strip().replace({"No Data": pd.NA, "": pd.NA})
+    out["charter"] = out["charter"].map({"Y": True, "N": False})
+    out["latitude"] = pd.to_numeric(out["latitude"], errors="coerce")
+    out["longitude"] = pd.to_numeric(out["longitude"], errors="coerce")
+    out["is_comparable"] = (
+        out["ed_ops"].isin(COMPARABLE_ED_OPS) & out["grade_level"].isin(COMPARABLE_GRADE_LEVELS)
+    )
+    return out
 
 
 def validate_spine(df: pd.DataFrame) -> None:
-    """Fail loudly if the spine is not what every later join assumes.
-
-    Checks to write (use assert or raise ValueError with a clear message):
-      1. cds is unique (df["cds"].is_unique)
-      2. every cds is exactly 14 characters
-      3. no missing cds
-      4. row count is plausible (Orange County should be in the hundreds)
-    """
-    # TODO
-    raise NotImplementedError
+    assert df["cds"].notna().all(), "missing CDS codes"
+    assert df["cds"].is_unique, "duplicate CDS codes"
+    assert df["cds"].str.len().eq(14).all(), "CDS codes must be 14 characters"
+    assert 300 < len(df) < 1500, f"implausible Orange County school count: {len(df)}"
 
 
-def read_spine(path: Path = DIRECTORY_PATH) -> pd.DataFrame:
-    """Public entry point. Chains the steps above."""
-    df = read_raw(path)
-    df = filter_orange_active(df)
-    df = clean_columns(df)
+def read_spine(path: Path | None = None) -> pd.DataFrame:
+    path = path or config.path_for("school_directory")
+    df = clean_columns(filter_orange_active(read_raw(path)))
     validate_spine(df)
     return df.reset_index(drop=True)
-
-
-if __name__ == "__main__":
-    # Step 1: look at the raw file before writing any logic.
-    # Uncomment the next two lines, run the file, and read the output.
-    # raw = read_raw(DIRECTORY_PATH)
-    # print(raw.shape); print(raw.columns.tolist()); print(raw.head(3).T)
-
-    spine = read_spine()
-    print(spine.shape)
-    print(spine.head())
-    print(spine["district"].nunique(), "districts")
