@@ -28,13 +28,17 @@ FEATURE_GROUPS = {
                   "pct_inexperienced_teachers", "log_enroll_total"],
     "students": ["pct_disadvantaged", "pct_english_learner", "pct_disability",
                  "pct_homeless"],
-    "composition": ["pct_hispanic", "pct_white", "pct_asian"],
     "community": ["log_acs_median_income", "acs_pct_bachelors_plus",
                   "acs_pct_single_parent_families", "acs_pct_renter",
                   "acs_pct_limited_english_hh", "acs_unemployment_rate",
                   "places_health_index"],
 }
 FEATURES = [f for g in FEATURE_GROUPS.values() for f in g]
+
+# Carried along for diagnostics ONLY (e.g. "are clusters ethnically lopsided?").
+# Deliberately excluded from matching: race/ethnicity shares largely duplicate the
+# disadvantage measure, and we do not want them deciding who counts as a peer.
+DESCRIPTIVE = ["pct_hispanic", "pct_white", "pct_asian", "acs_poverty_rate"]
 
 CORE = ["enroll_total", "ppe_total", "teacher_count", "acs_median_income"]
 HEALTH_MEASURES = ["places_mental_distress", "places_obesity", "places_no_insurance",
@@ -84,7 +88,8 @@ def build_context_matrix(spine, enrollment, finance, staffing, acs, places,
     X = X.fillna(X.groupby(m["grade_level"]).transform("median")).fillna(X.median())
     lo, hi = X.quantile(WINSOR[0]), X.quantile(WINSOR[1])
     X = X.clip(lower=lo, upper=hi, axis=1)
-    return pd.concat([m[ID_COLS + ["n_imputed"]], X], axis=1), dropped.reset_index(drop=True)
+    return (pd.concat([m[ID_COLS + ["n_imputed"]], X, m[DESCRIPTIVE]], axis=1),
+            dropped.reset_index(drop=True))
 
 
 def scale_within_level(matrix: pd.DataFrame, features=None) -> pd.DataFrame:

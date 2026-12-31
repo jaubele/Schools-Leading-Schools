@@ -43,6 +43,8 @@ python scripts/07_geocode_tracts.py          # school -> Census tract -> data/in
 python scripts/08_acs.py                     # ACS tract measures -> data/interim/ (downloads ~500 MB)
 python scripts/09_places.py                  # CDC PLACES health measures -> data/interim/
 python scripts/10_context_matrix.py          # all context -> data/processed/context_matrix.parquet
+python scripts/11_peer_groups.py             # clusters + nearest-neighbour peers -> data/processed/
+python scripts/12_evaluate_and_rank.py       # do peers predict the outcome? rank gaps vs peers
 ```
 
 ## CDE data quirks handled
