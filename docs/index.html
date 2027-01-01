@@ -5,37 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orange County peer schools explorer</title>
 <meta name="claude:search" content="Interactive map and table of 568 Orange County, California public schools. Each school's chronic absenteeism rate is compared with the average of 15 look-alike peer schools that serve the same grades. Filter by grade span, district, charter status and size of gap, click a school to see its peers and how their funding, staffing and community context compare. Similar to a peer-benchmarking scorecard.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap">
 <style>
-/* Layout idea: filter bar on top, map left and school detail right, sortable table below. */
+/* Layout idea: filter bar on top, map left and school detail right, sortable table below.
+   Colors: OCDE Pacific Blue, California Gold and Sunrise Orange. Fonts: OCDE-approved sans-serif list. */
 :root {
-  --bg: #f3f5f8; --panel: #ffffff; --panel2: #eef1f5; --ink: #1b2430; --muted: #5a6675;
-  --line: #d9dfe6; --accent: #23406e; --better: #12808a; --behind: #c4501f; --neutral: #c5cbd3;
-  --shadow: 0 6px 20px rgba(20, 30, 45, .14);
-  --display: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --blue: #155191; --gold: #E7B678; --orange: #E08561;
+  --bg: #f4f6f9; --panel: #ffffff; --panel2: #edf1f6; --ink: #1d2733; --muted: #566273;
+  --line: #d5dce5; --accent: #155191; --better: #155191; --behind: #E08561; --behind-text: #a8431b;
+  --neutral: #ccd2da; --shadow: 0 6px 20px rgba(20, 30, 45, .14);
+  --font: "Avenir Next", "Century Gothic", Helvetica, Arial, sans-serif;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #11161c; --panel: #1a212a; --panel2: #232c37; --ink: #e5eaf0; --muted: #9aa6b4;
-    --line: #2d3844; --accent: #8db2e8; --better: #3fbac6; --behind: #f08a52; --neutral: #55606d;
-    --shadow: 0 6px 20px rgba(0, 0, 0, .5); color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #11161c; --panel: #1a212a; --panel2: #232c37; --ink: #e5eaf0; --muted: #9aa6b4;
-  --line: #2d3844; --accent: #8db2e8; --better: #3fbac6; --behind: #f08a52; --neutral: #55606d;
-  --shadow: 0 6px 20px rgba(0, 0, 0, .5); color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--body); }
+body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--font); }
 .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
-h1 { font: 600 28px/1.15 var(--display); margin: 0; text-wrap: balance; }
-h2 { font: 600 15px/1.2 var(--body); margin: 0 0 8px; text-wrap: balance; }
+h1 { font: 700 30px/1.15 var(--font); color: var(--blue); margin: 0; text-wrap: balance; }
+.org { margin: 0 0 4px; font-size: 15px; color: var(--ink); }
+.bar { height: 8px; background: var(--blue); border-bottom: 4px solid var(--gold); }
+h2 { font: 700 15px/1.2 var(--font); color: var(--blue); margin: 0 0 8px; text-wrap: balance; }
 .lede { margin: 6px 0 0; color: var(--muted); max-width: 78ch; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .tabnum, td, .num { font-variant-numeric: tabular-nums; }
@@ -52,7 +40,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 button { font: inherit; cursor: pointer; }
 .btn { background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; }
 .btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .k-note { font-size: 12px; color: var(--muted); }
 
@@ -74,7 +61,7 @@ button { font: inherit; cursor: pointer; }
 .citylabel { fill: var(--muted); font-size: 11px; font-weight: 500; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .school { stroke: var(--panel); stroke-width: 0.8; vector-effect: non-scaling-stroke; cursor: pointer; }
 .school.clear { stroke: var(--ink); stroke-width: 1.2; }
-.school.sel { stroke: var(--accent); stroke-width: 3; }
+.school.sel { stroke: var(--ink); stroke-width: 3.5; }
 .school.peer { stroke: var(--ink); stroke-width: 2.2; }
 .link { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; vector-effect: non-scaling-stroke; pointer-events: none; }
 .maptools { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
@@ -90,17 +77,17 @@ button { font: inherit; cursor: pointer; }
 .detail { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 @media (min-width: 901px) { .detail { max-height: 640px; } }
 .detail .empty { color: var(--muted); }
-.detail h2 { font: 600 20px/1.2 var(--display); margin: 0; }
+.detail h2 { font: 700 20px/1.2 var(--font); margin: 0; }
 .sub { color: var(--muted); font-size: 13px; }
 .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid currentColor; }
-.badge.better { color: var(--better); } .badge.behind { color: var(--behind); }
+.badge.better { color: var(--better); } .badge.behind { color: var(--behind-text); }
 .badge.within, .badge.na { color: var(--muted); } .badge.review { color: var(--ink); }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .trio div { background: var(--panel2); border-radius: 8px; padding: 8px 10px; }
 .trio small { display: block; color: var(--muted); font-size: 11px; }
-.trio strong { font: 600 22px/1.2 var(--display); }
+.trio strong { font: 700 22px/1.2 var(--font); }
 .note { font-size: 12.5px; color: var(--muted); }
-.warn { border-left: 3px solid var(--behind); padding: 6px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; font-size: 12.5px; }
+.warn { border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--panel2); border-radius: 0 6px 6px 0; font-size: 12.5px; }
 table { border-collapse: collapse; width: 100%; }
 .ctx th, .ctx td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; font-size: 12.5px; }
 .ctx th:first-child, .ctx td:first-child { text-align: left; }
@@ -111,7 +98,7 @@ table { border-collapse: collapse; width: 100%; }
 .peers button:hover b { text-decoration: underline; }
 .peers small { color: var(--muted); display: block; }
 .peers .r { text-align: right; font-variant-numeric: tabular-nums; }
-.strip text { fill: var(--muted); font-size: 10.5px; }
+.strip text { fill: var(--muted); font-size: 10.5px; font-family: var(--font); }
 
 /* Table */
 .tablecard { overflow: hidden; }
@@ -134,8 +121,10 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
 </style>
 </head>
 <body>
+<div class="bar" aria-hidden="true"></div>
 <div class="wrap">
   <header>
+    <p class="org">Orange County Department of Education</p>
     <h1>Orange County peer schools explorer</h1>
     <p class="lede" id="lede">Loading schools…</p>
   </header>
@@ -203,18 +192,18 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <p><b>Peers</b> are the 15 schools most similar in context, from any district but only schools serving the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
       <p><b>Gap</b> is a school's rate minus its peers' average. Negative means fewer absences than similar schools.</p>
       <h3>What counts as a clear gap</h3>
-      <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (false discovery rate 10% across all schools), and it must be at least the chosen multiple of <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Moving the slider changes only the second test. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
+      <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least the chosen multiple of <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Moving the slider changes only the second test. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
       <h3>Handle with care</h3>
       <ul>
         <li>A gap means a school differs from schools that look similar on paper. It does not say why. Local factors the data cannot see, such as programs, enrollment policies or reporting practice, can explain it.</li>
         <li>Two schools with unusually high absence (Orange County Workforce Innovation High and Martin R. Heninger Elementary) are marked for review. They are left out of peers' averages and are not ranked, so the numbers are not distorted. That does not mean they are measurement errors.</li>
         <li>14 schools have no peers because fewer than six schools serve their grade span. Schools new in 2025-26, virtual and independent-study schools, preschool and special-education-only programs are not included.</li>
-        <li>Per-pupil spending is for 2024-25 and comes from the state's ESSA report. Other measures are 2025-26 state files, the Census Bureau's 2020-2024 American Community Survey and CDC PLACES. Neighborhood figures belong to the census tract around the school, not to its students.</li>
+        <li>Per-pupil spending is for 2024-25 and comes from the state's Every Student Succeeds Act school spending report. Other measures are 2025-26 state files, the U.S. Census Bureau's 2020-2024 American Community Survey and the Centers for Disease Control and Prevention's PLACES health estimates. Neighborhood figures belong to the census tract around the school, not to its students.</li>
         <li>Only the all-students group is shown. Results for student groups are not in this version.</li>
       </ul>
     </details>
   </section>
-  <p class="foot">Sources: California Department of Education (directory, attendance, enrollment, staffing, finance), U.S. Census Bureau ACS, CDC PLACES. Peer matching and gap tests: Schools Leading Schools project.</p>
+  <p class="foot">Sources: California Department of Education (school directory, attendance, enrollment, staffing and finance), U.S. Census Bureau American Community Survey, Centers for Disease Control and Prevention PLACES. Peer matching and gap tests: Schools Leading Schools project.</p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -275,7 +264,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const mid = cssVar("--neutral");
     return t < 0 ? d3.interpolateRgb(mid, cssVar("--better"))(-t) : d3.interpolateRgb(mid, cssVar("--behind"))(t);
   }
-  const radius = (s) => (2.5 + Math.sqrt(s.en) / 11) / Math.pow(st.zoomK, 0.55);
+  const radius = (s) => (2.5 + Math.sqrt(s.en) / 11) * (s.i === st.sel ? 1.5 : 1) / Math.pow(st.zoomK, 0.55);
 
   function buildProjection(W, H) {
     const rings = DATA.county.rings, lat0 = 33.72, cx = Math.cos(lat0 * Math.PI / 180);
@@ -387,7 +376,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
         h("td", { text: s.n }), h("td", { text: s.d }), h("td", { text: s.sp }),
         h("td", { class: "n", text: d3.format(",")(s.en) }), h("td", { class: "n", text: pct(s.r) }),
         h("td", { class: "n", text: s.fl ? "n/a" : pct(s.e) }),
-        h("td", { class: "n gapcell", text: s.fl ? "n/a" : pts(s.g), style: "color:" + (s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind)" : "inherit") }),
+        h("td", { class: "n gapcell", text: s.fl ? "n/a" : pts(s.g), style: "color:" + (s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind-text)" : "inherit") }),
         h("td", { text: RESULT_TEXT[s._res] }));
       return tr;
     }));
@@ -438,7 +427,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   }
   const cell = (l, v, color) => h("div", {}, h("small", { text: l }), h("strong", { text: v, style: color ? "color:" + color : "" }));
   function trio(s) {
-    const color = s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind)" : null;
+    const color = s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind-text)" : null;
     return h("div", { class: "trio" }, cell("Chronic absence", pct(s.r)), cell("Peers' average", s.fl ? "n/a" : pct(s.e)), cell("Gap (points)", s.fl ? "n/a" : pts(s.g), color));
   }
   function gapSentence(s, r) {
@@ -474,7 +463,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     vals.forEach((v) => svgEl.append(el("circle", { cx: x(v), cy: 40, r: 5, fill: cssVar("--muted"), opacity: 0.55 })));
     svgEl.append(el("line", { x1: x(s.e), x2: x(s.e), y1: 24, y2: 52, stroke: cssVar("--ink"), "stroke-width": 2 }));
     const t1 = el("text", { x: x(s.e), y: 18, "text-anchor": s.e > (lo + hi) / 2 ? "end" : "start" }); t1.textContent = "peers' average " + pct(s.e); svgEl.append(t1);
-    svgEl.append(el("circle", { cx: x(s.r), cy: 40, r: 7.5, fill: colorFor(s.g), stroke: cssVar("--accent"), "stroke-width": 3 }));
+    svgEl.append(el("circle", { cx: x(s.r), cy: 40, r: 7.5, fill: colorFor(s.g), stroke: cssVar("--ink"), "stroke-width": 3 }));
     const wrap = h("div", {}, h("div", { class: "note", text: "Each grey dot is one peer. The ringed dot is this school." }));
     wrap.append(svgEl); return wrap;
   }
