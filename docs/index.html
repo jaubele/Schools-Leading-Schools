@@ -144,6 +144,7 @@ table { border-collapse: collapse; width: 100%; }
 .dbar { display: inline-block; width: 54px; height: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; vertical-align: middle; overflow: hidden; margin-right: 6px; }
 .dbar i { display: block; height: 100%; }
 .lv-close { background: #8fa0b5; } .lv-some { background: var(--gold); } .lv-far { background: var(--orange); } .lv-na { background: transparent; }
+.pr { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .lvtxt { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .tablecard { overflow: hidden; }
 .tablecard details { padding: 0; }
@@ -619,7 +620,21 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     }
     return sdCache[sp];
   }
-  function level(dz) { return dz == null ? "na" : dz < 0.5 ? "close" : dz < 1 ? "some" : "far"; }
+  /* "How different" is judged on percentile rank among schools serving the same grades, not on
+     standard deviations: a few extreme schools inflate the standard deviation and hide real gaps. */
+  let rankCache = null;
+  function pctRank(sp, j, v) {
+    if (v == null) return null;
+    rankCache = rankCache || {};
+    const key = sp + "|" + j;
+    if (!rankCache[key]) rankCache[key] = S.filter((x) => x.sp === sp && x.f[j] != null).map((x) => x.f[j]).sort(d3.ascending);
+    const arr = rankCache[key];
+    const lo = d3.bisectLeft(arr, v), hi = d3.bisectRight(arr, v);
+    return (100 * (lo + 0.5 * (hi - lo))) / arr.length;
+  }
+  const ordinal = (p) => { const n = Math.min(99, Math.max(1, Math.round(p))), t = n % 100; const sfx = t >= 11 && t <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10]; return n + sfx; };
+  const CLOSE_PTS = 15, FAR_PTS = 30;   // percentile-point gaps
+  function level(pg) { return pg == null ? "na" : pg < CLOSE_PTS ? "close" : pg < FAR_PTS ? "some" : "far"; }
   const LEVEL_TEXT = { close: "Close", some: "Some difference", far: "Far apart", na: "n/a" };
 
   function compare(j) {
@@ -631,11 +646,12 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   }
 
   function renderCompare(a, b) {
-    const sd = spreads(a.sp), k = a.pr.indexOf(b.i), dist = a.pd[k];
+    const k = a.pr.indexOf(b.i), dist = a.pd[k];
     const closer = dist == null ? null : pairCloser(dist);
     const rows = MEASURES.map((m, j) => {
-      const va = a.f[j], vb = b.f[j], dz = va == null || vb == null || !sd[j] ? null : Math.abs(va - vb) / sd[j];
-      return { m, j, va, vb, dz, lv: level(dz) };
+      const va = a.f[j], vb = b.f[j];
+      const pa = pctRank(a.sp, j, va), pb = pctRank(a.sp, j, vb), dz = pa == null || pb == null ? null : Math.abs(pa - pb);
+      return { m, j, va, vb, pa, pb, dz, lv: level(dz) };
     });
     const n = { close: 0, some: 0, far: 0 };
     rows.forEach((r) => { if (n[r.lv] != null) n[r.lv]++; });
@@ -643,7 +659,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       const rs = rows.filter((r) => r.m[0] === g && r.dz != null);
       return { g, avg: d3.mean(rs, (r) => r.dz) };
     }).sort((x, y) => x.avg - y.avg);
-    const top = rows.filter((r) => r.dz != null).sort((x, y) => y.dz - x.dz).slice(0, 3).filter((r) => r.dz >= 0.5);
+    const top = rows.filter((r) => r.dz != null).sort((x, y) => y.dz - x.dz).slice(0, 3).filter((r) => r.dz >= CLOSE_PTS);
     const show = (r, v) => (v == null ? "n/a" : (r.m[3] ? r.m[2](r.m[3](v)) : r.m[2](v)));
 
     const wrap = h("section", { id: "cmp", class: "cmp", "aria-label": "Comparison with " + b.n });
@@ -664,7 +680,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       "Across the 16 measures used for matching, the two are close on " + n.close + ", somewhat different on " + n.some + " and far apart on " + n.far + ". " +
       "They are most alike on " + best.g.toLowerCase() + " and least alike on " + worst.g.toLowerCase() + ".";
     wrap.append(h("p", { class: "note", text: txt }));
-    if (top.length) wrap.append(h("p", { class: "note", text: "Biggest differences: " + top.map((r) => r.m[1].toLowerCase() + " (" + show(r, r.va) + " vs " + show(r, r.vb) + ")").join("; ") + "." }));
+    if (top.length) wrap.append(h("p", { class: "note", text: "Biggest differences: " + top.map((r) => r.m[1].toLowerCase() + " (" + show(r, r.va) + ", " + ordinal(r.pa) + " percentile, vs " + show(r, r.vb) + ", " + ordinal(r.pb) + ")").join("; ") + "." }));
     if (a.ni || b.ni) wrap.append(h("p", { class: "note", text: "Some values were missing and filled in with the typical value for the grade span: " + (a.ni ? a.n + " (" + a.ni + ")" : "") + (a.ni && b.ni ? ", " : "") + (b.ni ? b.n + " (" + b.ni + ")" : "") + "." }));
 
     const tb = h("tbody");
@@ -674,8 +690,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     let lastG = null;
     rows.forEach((r) => {
       if (r.m[0] !== lastG) { lastG = r.m[0]; tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: lastG }))); }
-      const w = r.dz == null ? 0 : Math.min(r.dz, 2) / 2 * 100;
-      tb.append(h("tr", {}, h("td", { text: r.m[1] }), h("td", { class: "n", text: show(r, r.va) }), h("td", { class: "n", text: show(r, r.vb) }),
+      const w = r.dz == null ? 0 : Math.min(r.dz, 60) / 60 * 100;
+      tb.append(h("tr", {}, h("td", { text: r.m[1] }), h("td", { class: "n" }, show(r, r.va), r.pa == null ? null : h("small", { class: "pr", text: " " + ordinal(r.pa) })), h("td", { class: "n" }, show(r, r.vb), r.pb == null ? null : h("small", { class: "pr", text: " " + ordinal(r.pb) })),
         h("td", {}, h("span", { class: "dbar" }, h("i", { class: "lv-" + r.lv, style: "width:" + w + "%" })), h("span", { class: "lvtxt", text: LEVEL_TEXT[r.lv] }))));
     });
     tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: "Not used for matching, shown for context" })));
@@ -687,7 +703,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const tbl = h("table", { class: "cmptbl" },
       h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", text: "This school" }), h("th", { scope: "col", class: "n", text: "Peer" }), h("th", { scope: "col", text: "How different" }))), tb);
     wrap.append(h("div", { class: "cmpscroll" }, tbl));
-    wrap.append(h("p", { class: "note", text: "\"How different\" compares the gap with the normal spread of that measure among schools serving grades " + a.sp + ": under half a spread is close, half to one is some difference, and more than one is far apart. Spending, enrollment and income are compared on a log scale, as they are for matching." }));
+    wrap.append(h("p", { class: "note", text: "The small gray number beside each value is its percentile among schools serving grades " + a.sp + " (50th is the middle; 90th means higher than 90% of them). \"How different\" is the gap between the two percentiles: under " + CLOSE_PTS + " points is close, " + CLOSE_PTS + " to " + FAR_PTS + " is some difference, and " + FAR_PTS + " or more is far apart. Ranks are used because a few extreme schools stretch the usual spread and hide real gaps." }));
     const go = h("button", { class: "btn", type: "button", text: "Make " + b.n + " the main school" });
     go.addEventListener("click", () => select(b.i));
     wrap.append(go);
