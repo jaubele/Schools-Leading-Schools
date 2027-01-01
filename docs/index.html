@@ -12,7 +12,7 @@
   --blue: #155191; --gold: #E7B678; --orange: #E08561;
   --bg: #f4f6f9; --panel: #ffffff; --panel2: #edf1f6; --ink: #1d2733; --muted: #566273;
   --line: #d5dce5; --accent: #155191; --better: #155191; --behind: #E08561; --behind-text: #a8431b;
-  --neutral: #ccd2da; --shadow: 0 6px 20px rgba(20, 30, 45, .14);
+  --neutral: #ccd2da; --dot-grey: #a3afbe; --shadow: 0 6px 20px rgba(20, 30, 45, .14);
   --maph: clamp(600px, 80vh, 900px);
   --font: "Avenir Next", "Century Gothic", Helvetica, Arial, sans-serif;
   color-scheme: light;
@@ -69,6 +69,7 @@ button { font: inherit; cursor: pointer; }
 .county { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .citylabel { fill: var(--muted); font-size: 11px; font-weight: 500; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .school { stroke: var(--panel); stroke-width: 0.8; vector-effect: non-scaling-stroke; cursor: pointer; }
+.school.plain { stroke: #7f8b9b; stroke-width: 0.7; }
 .school.clear { stroke: var(--ink); stroke-width: 1.2; }
 .school.sel { stroke: var(--ink); stroke-width: 3.5; }
 .school.peer { stroke: var(--ink); stroke-width: 2.2; }
@@ -192,9 +193,9 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <div class="maptools"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zfit" type="button" aria-label="Reset view" title="Reset view">&#8962;</button></div>
       <div class="tip" id="tip" hidden></div>
       <div class="legend">
-        <div class="ramp"><span>Lower absenteeism than peers</span><i></i><span>Higher</span></div>
+        <div class="ramp" id="lg-ramp" hidden><span id="lg-lo"></span><i></i><span id="lg-hi"></span></div>
+        <span id="lg-plain">Select a school to color its peers by how their chronic absence compares with it</span>
         <span>Dot size: enrollment</span>
-        <span>Dark outline: gap is clear and larger than the minimum</span>
       </div>
     </section>
 
@@ -291,11 +292,16 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   }
 
   /* ---------- map ---------- */
-  function colorFor(g) {
+  function colorFor(g, span) {
     if (g == null) return cssVar("--neutral");
-    const t = Math.max(-1, Math.min(1, g / 12));
+    const t = Math.max(-1, Math.min(1, g / (span || 12)));
     const mid = cssVar("--neutral");
     return t < 0 ? d3.interpolateRgb(mid, cssVar("--better"))(-t) : d3.interpolateRgb(mid, cssVar("--behind"))(t);
+  }
+  function diffFromSel(s) {
+    if (st.sel == null || s.i === st.sel) return null;
+    const a = S[st.sel].r;
+    return a == null || s.r == null ? null : s.r - a;
   }
   const radius = (s) => (2.5 + Math.sqrt(s.en) / 11) * (s.i === st.sel ? 1.5 : s.i === st.cmp ? 1.35 : 1) / Math.pow(st.zoomK, 0.55);
 
@@ -348,11 +354,17 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const keep = new Set(filtered().map((s) => s.i));
     const peers = new Set(st.sel != null ? S[st.sel].pr : []);
     dots.attr("r", radius)
-      .attr("fill", (s) => colorFor(s.fl ? null : s.g))
+      .attr("fill", (s) => (st.sel == null ? cssVar("--dot-grey") : colorFor(diffFromSel(s), 15)))
       .attr("display", (s) => (st.sel != null ? (s.i === st.sel || peers.has(s.i) ? null : "none") : (keep.has(s.i) ? null : "none")))
-      .attr("opacity", (s) => (st.sel != null || s._res === "better" || s._res === "behind" ? 1 : 0.6))
-      .attr("class", (s) => "school" + (s._res === "better" || s._res === "behind" ? " clear" : "") + (s.i === st.sel ? " sel" : s.i === st.cmp ? " cmp" : peers.has(s.i) ? " peer" : ""));
+      .attr("opacity", (s) => (st.sel != null ? 1 : 0.8))
+      .attr("class", (s) => "school" + (st.sel == null ? " plain" : "") + (s.i === st.sel ? " sel" : s.i === st.cmp ? " cmp" : peers.has(s.i) ? " peer" : ""));
     dots.filter((s) => s.i === st.sel || peers.has(s.i)).raise();
+    const on = st.sel != null;
+    $("lg-ramp").hidden = !on; $("lg-plain").hidden = on;
+    if (on) {
+      $("lg-lo").textContent = "Peer has lower chronic absence than " + S[st.sel].n;
+      $("lg-hi").textContent = "Higher";
+    }
     drawLinks();
   }
   function drawLinks() {
@@ -369,6 +381,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     tip.replaceChildren(h("b", { text: s.n }), h("span", { text: s.d }), h("br"),
       h("span", { text: s.fl || s.e == null ? "Chronic absence " + pct(s.r) : pct(s.r) + " vs " + pct(s.e) + " expected (" + pts(s.g) + " pts)" }), h("br"),
       h("span", { text: RESULT_TEXT[s._res] }));
+    const dsel = diffFromSel(s);
+    if (dsel != null) tip.append(h("br"), h("b", { text: pts(dsel) + " pts vs " + S[st.sel].n }));
     tip.hidden = false;
     const x = ev.clientX - box.left + 14, y = ev.clientY - box.top + 24 + 28;
     tip.style.left = Math.min(x, box.width - 250) + "px";
@@ -510,7 +524,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     vals.forEach((v) => svgEl.append(el("circle", { cx: x(v), cy: 40, r: 5, fill: cssVar("--muted"), opacity: 0.55 })));
     svgEl.append(el("line", { x1: x(s.e), x2: x(s.e), y1: 24, y2: 52, stroke: cssVar("--ink"), "stroke-width": 2 }));
     const t1 = el("text", { x: x(s.e), y: 18, "text-anchor": s.e > (lo + hi) / 2 ? "end" : "start" }); t1.textContent = "peers' average " + pct(s.e); svgEl.append(t1);
-    svgEl.append(el("circle", { cx: x(s.r), cy: 40, r: 7.5, fill: colorFor(s.g), stroke: cssVar("--ink"), "stroke-width": 3 }));
+    svgEl.append(el("circle", { cx: x(s.r), cy: 40, r: 7.5, fill: cssVar("--dot-grey"), stroke: cssVar("--ink"), "stroke-width": 3 }));
     const wrap = h("div", {}, h("div", { class: "note", text: "Each grey dot is one peer. The ringed dot is this school." }));
     wrap.append(svgEl); return wrap;
   }
