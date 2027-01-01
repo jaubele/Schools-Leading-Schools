@@ -164,3 +164,21 @@ def test_mahalanobis_whitens_correlated_features_and_keeps_rules():
     assert (peers["cds"] != peers["peer_cds"]).all()
     with pytest.raises(ValueError):
         peer_sets(m, metric="cosine")
+
+
+def test_hybrid_keeps_equal_group_shares_and_whitens_within_groups():
+    m = matrix(n_per=300)        # enough schools that shrinkage is negligible, as in the real data
+    rng = np.random.default_rng(4)
+    base = rng.normal(size=len(m))
+    for f in cm.FEATURE_GROUPS["community"][:3]:          # three near-duplicate community measures
+        m[f] = base + rng.normal(scale=0.1, size=len(m))
+    H = cl.hybrid_scaled(m)
+    # each group's whitened dimensions carry (about) an equal share of the total variance
+    share = {g: float((H[fs] ** 2).to_numpy().sum()) for g, fs in cm.FEATURE_GROUPS.items()}
+    tot = sum(share.values())
+    assert all(abs(v / tot - 1 / 3) < 0.05 for v in share.values())
+    raw = np.corrcoef(cl.scale_within_level(m, cm.FEATURE_GROUPS["community"]).fillna(0).to_numpy().T)
+    out = np.corrcoef(H[cm.FEATURE_GROUPS["community"]].to_numpy().T)
+    assert raw[0, 1] > 0.95 and out[0, 1] < 0.6
+    peers = peer_sets(m, n_peers=5, metric="hybrid")
+    assert (peers["cds"] != peers["peer_cds"]).all()

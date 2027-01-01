@@ -27,6 +27,6 @@ def main(metric: str = "euclidean") -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--metric", choices=["euclidean", "mahalanobis"], default="euclidean",
+    ap.add_argument("--metric", choices=["euclidean", "mahalanobis", "hybrid"], default="euclidean",
                     help="distance used to pick peers (default: group-weighted Euclidean)")
     main(ap.parse_args().metric)

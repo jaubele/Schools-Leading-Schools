@@ -12,7 +12,8 @@ import pandas as pd
 from sklearn.neighbors import NearestNeighbors
 
 from slschools.features.context_matrix import FEATURE_GROUPS
-from slschools.match.cluster import MIN_GROUP_SIZE, mahalanobis_scaled, weighted_scaled
+from slschools.match.cluster import (MIN_GROUP_SIZE, hybrid_scaled, mahalanobis_scaled,
+                                     weighted_scaled)
 
 
 def _neighbors(Z: pd.DataFrame, matrix: pd.DataFrame, pool: pd.Index, queries: pd.Index,
@@ -40,10 +41,12 @@ def peer_sets(matrix: pd.DataFrame, n_peers: int = 15,
     their span, because there are too few charters in most spans to compare among themselves.
     A school needs at least MIN_GROUP_SIZE schools in its comparison pool (itself included).
     """
-    if metric not in ("euclidean", "mahalanobis"):
-        raise ValueError("metric must be 'euclidean' or 'mahalanobis'")
-    # "euclidean": group-weighted z-scores (the default). "mahalanobis": whitened z-scores.
-    Z = weighted_scaled(matrix, groups) if metric == "euclidean" else mahalanobis_scaled(matrix, groups)
+    scalers = {"euclidean": weighted_scaled,       # group-weighted z-scores (the default)
+               "mahalanobis": mahalanobis_scaled,  # all measures whitened together
+               "hybrid": hybrid_scaled}            # whitened within each group, equal group weight
+    if metric not in scalers:
+        raise ValueError(f"metric must be one of {sorted(scalers)}")
+    Z = scalers[metric](matrix, groups)
     charter = matrix["charter"].fillna(False).astype(bool) if "charter" in matrix else \
         pd.Series(False, index=matrix.index)
     rows: list = []

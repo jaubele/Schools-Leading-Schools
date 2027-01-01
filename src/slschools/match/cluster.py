@@ -53,6 +53,28 @@ def mahalanobis_scaled(matrix: pd.DataFrame, groups: dict[str, list[str]] = FEAT
     return pd.DataFrame(z.to_numpy() @ inv_sqrt, index=z.index, columns=feats)
 
 
+def _whiten(z: np.ndarray) -> np.ndarray:
+    cov = LedoitWolf().fit(z).covariance_
+    vals, vecs = np.linalg.eigh(cov)
+    return z @ (vecs @ np.diag(1.0 / np.sqrt(vals)) @ vecs.T)
+
+
+def hybrid_scaled(matrix: pd.DataFrame, groups: dict[str, list[str]] = FEATURE_GROUPS):
+    """Mahalanobis WITHIN each feature group, then equal weight per group.
+
+    Overlap among correlated measures inside a group (income, education, health in the
+    community group) is removed by whitening that group's z-scores. Each whitened dimension is
+    then weighted 1 / (number of groups x dimensions in the group), so every group still
+    contributes one equal share of the distance, as in the Euclidean design.
+    """
+    parts = []
+    for fs in groups.values():
+        z = scale_within_level(matrix, fs).fillna(0.0)
+        w = _whiten(z.to_numpy()) * np.sqrt(1.0 / len(groups) / len(fs))
+        parts.append(pd.DataFrame(w, index=z.index, columns=fs))
+    return pd.concat(parts, axis=1)
+
+
 def ward_labels(X: np.ndarray, k: int) -> np.ndarray:
     return AgglomerativeClustering(n_clusters=k, linkage="ward").fit_predict(X)
 
