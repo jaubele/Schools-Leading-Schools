@@ -785,7 +785,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function init() {
     S = DATA.schools.map((s, i) => Object.assign(s, { i, bk: bucketOf(s.sp) }));
     FDR = DATA.meta.fdr;
-    S.forEach((s) => { s._o = { abs: [s.r, s.e, s.g, s.q, s.fl], susp: s.su, ela: s.el, math: s.ma }; });
+    S.forEach((s) => { s._o = { abs: [s.r, s.e, s.g, s.q, s.fl], susp: s.su, ela: s.ea, math: s.ma }; });
     document.querySelectorAll(".yr").forEach((e) => { e.textContent = DATA.meta.year; });
     $("nopeer-n").textContent = S.filter((s) => s.pr.length === 0).length;
     applyOutcome("abs");
