@@ -48,6 +48,21 @@ python scripts/12_evaluate_and_rank.py       # do peers predict the outcome? ran
 python scripts/13_significance.py            # which gaps exceed chance? tiers + selectivity
 ```
 
+## Distance methods (tested, read-only comparison in `scripts/15_compare_distance_metrics.py`)
+
+`peer_sets(..., metric=...)` supports three distances; the default is `euclidean`.
+
+| metric | what it does | corr. with actual rate | mean abs. error (pts) |
+|---|---|---|---|
+| `euclidean` | within-grade-level z-scores, equal weight per feature group, Euclidean distance | 0.705 | 3.32 |
+| `hybrid` | whiten (Ledoit-Wolf) within each group, then equal weight per group | 0.692 | 3.41 |
+| `mahalanobis` | whiten all 16 measures together, no group weights | 0.631 | 3.71 |
+
+Absenteeism is never used to pick peers; it is only used to evaluate them (548 schools with peers
+under all three metrics). Paired bootstrap of the absolute error: hybrid vs euclidean +0.09 pts
+(95% CI -0.02 to +0.19, not distinguishable); mahalanobis is worse than both. Of 182 clear gaps
+under euclidean, 138 (hybrid) and 118 (mahalanobis) stay clear in the same direction; none flip.
+
 ## How peers are defined
 
 - Schools are matched **only with schools serving the same grade span** (K-5 with K-5,

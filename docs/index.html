@@ -231,6 +231,14 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <p><b>Peers' average</b> is the simple mean of the peers' chronic absence rates, not the median. <b>Gap</b> is a school's rate minus that average. Negative means fewer absences than similar schools.</p>
       <h3>What counts as a clear gap</h3>
       <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
+      <h3>Three ways of measuring distance, compared</h3>
+      <p>We tested three ways of deciding how alike two schools are. Chronic absence is never used to pick peers. It is used only afterward, to check how well each set of peers predicts each school's actual rate.</p>
+      <ul>
+        <li><b>Weighted straight-line distance (used on this page).</b> Each measure is put on a common scale, the three groups count equally, and the distance is the ordinary straight-line distance across all 16 measures. Peers' averages match actual rates at 0.71 (1.0 would be perfect), with an average miss of 3.3 points.</li>
+        <li><b>Mahalanobis distance (all measures together).</b> A widely used method that adjusts for measures that move together, such as income and education. Here it matched at 0.63, with an average miss of 3.7 points, which is clearly less accurate. It gives neighborhood measures about half the weight, and it gives small differences the same say as large, shared patterns, including differences that may be noise.</li>
+        <li><b>Hybrid (adjusts for overlap within each group, then counts the groups equally).</b> Matched at 0.69, with an average miss of 3.4 points. That is not distinguishable from the method used here, given the margin of error.</li>
+      </ul>
+      <p>The conclusions mostly hold across methods. Of the 182 schools with clear gaps under the method used here, 138 stay clear in the same direction under the hybrid and 118 under Mahalanobis. No school switches direction. Schools near the cutoff can move in or out depending on the method, so treat those as uncertain.</p>
       <h3>Handle with care</h3>
       <ul>
         <li>A gap means a school differs from schools that look similar on paper. It does not say why. Local factors the data cannot see, such as programs, enrollment policies or reporting practice, can explain it.</li>
