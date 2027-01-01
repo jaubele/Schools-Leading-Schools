@@ -129,3 +129,19 @@ def test_outlier_is_removed_from_neighbours_benchmark():
     exp, flagged = rg.expected_without_outliers(df, peers, "y", z=4)
     assert flagged.tolist() == [False] * 7 + [True]
     assert exp.iloc[0] == pytest.approx(10.05, abs=0.1)         # not dragged up by the 90
+
+
+def test_district_schools_never_get_charter_peers():
+    m = matrix(n_per=30)
+    rng = np.random.default_rng(5)
+    m["charter"] = False
+    # a few charters inside the elementary span, positioned right on top of district schools
+    m.loc[m.index[:8], "charter"] = True
+    peers = peer_sets(m, n_peers=10)
+    is_charter = m.set_index("cds")["charter"]
+    district = peers[~peers["cds"].map(is_charter)]
+    assert len(district) > 0
+    assert not district["peer_cds"].map(is_charter).any()
+    # charters are still compared (with all schools in their span, charters included)
+    assert peers["cds"].map(is_charter).any()
+    assert (peers["cds"] != peers["peer_cds"]).all()

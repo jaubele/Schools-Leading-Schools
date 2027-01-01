@@ -52,6 +52,9 @@ python scripts/13_significance.py            # which gaps exceed chance? tiers +
 
 - Schools are matched **only with schools serving the same grade span** (K-5 with K-5,
   9-12 with 9-12; TK is treated as K). Spans with fewer than 6 schools get no peers and are listed.
+- **District-run schools are compared only with other district-run schools**, never with charters.
+  Charter schools are compared with every school in their span (too few charters to compare among
+  themselves). A school needs at least 6 schools in its comparison pool, or it gets no peers.
 - Matching uses context only (resources, students, community; equal weight per group).
   Race/ethnicity shares are deliberately excluded from matching.
 - Reference values are cleaned of statistical outliers (robust z > 4); flagged schools are

@@ -13,13 +13,14 @@
   --bg: #f4f6f9; --panel: #ffffff; --panel2: #edf1f6; --ink: #1d2733; --muted: #566273;
   --line: #d5dce5; --accent: #155191; --better: #155191; --behind: #E08561; --behind-text: #a8431b;
   --neutral: #ccd2da; --shadow: 0 6px 20px rgba(20, 30, 45, .14);
+  --maph: clamp(600px, 80vh, 900px);
   --font: "Avenir Next", "Century Gothic", Helvetica, Arial, sans-serif;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 var(--font); }
-.wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+.wrap { max-width: 1600px; margin: 0 auto; padding: 20px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
 h1 { font: 700 30px/1.15 var(--font); color: var(--blue); margin: 0; text-wrap: balance; }
 .org { margin: 0 0 4px; font-size: 15px; color: var(--ink); }
 .bar { height: 8px; background: var(--blue); border-bottom: 4px solid var(--gold); }
@@ -29,7 +30,7 @@ h2 { font: 700 15px/1.2 var(--font); color: var(--blue); margin: 0 0 8px; text-w
 .tabnum, td, .num { font-variant-numeric: tabular-nums; }
 
 /* Filters */
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 14px; align-items: end; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 12px 14px; align-items: end; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field label { font-size: 12px; font-weight: 500; color: var(--muted); }
 select, input[type="search"] {
@@ -51,12 +52,12 @@ button { font: inherit; cursor: pointer; }
 .chips .total { margin-left: auto; color: var(--muted); }
 
 /* Map + panel */
-.main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.main { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
 .mapcard { position: relative; overflow: hidden; }
-#map { display: block; width: 100%; height: 560px; cursor: grab; touch-action: none; background: var(--panel2); }
+#map { display: block; width: 100%; height: var(--maph); cursor: grab; touch-action: none; background: var(--panel2); }
 #map:active { cursor: grabbing; }
-@media (max-width: 600px) { #map { height: 420px; } }
+@media (max-width: 600px) { #map { height: 460px; } }
 .county { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .citylabel { fill: var(--muted); font-size: 11px; font-weight: 500; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; }
 .school { stroke: var(--panel); stroke-width: 0.8; vector-effect: non-scaling-stroke; cursor: pointer; }
@@ -75,7 +76,7 @@ button { font: inherit; cursor: pointer; }
 
 /* Detail panel */
 .detail { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
-@media (min-width: 901px) { .detail { max-height: 640px; } }
+@media (min-width: 901px) { .detail { max-height: calc(var(--maph) + 100px); } }
 .detail .empty { color: var(--muted); }
 .detail h2 { font: 700 20px/1.2 var(--font); margin: 0; }
 .sub { color: var(--muted); font-size: 13px; }
@@ -121,6 +122,10 @@ table { border-collapse: collapse; width: 100%; }
 .lv-close { background: #8fa0b5; } .lv-some { background: var(--gold); } .lv-far { background: var(--orange); } .lv-na { background: transparent; }
 .lvtxt { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .tablecard { overflow: hidden; }
+.tablecard details { padding: 0; }
+.tablecard summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px; font-size: 15px; color: var(--blue); }
+.sumhint { font-weight: 400; font-size: 12px; color: var(--muted); }
+.tablehead { border-top: 1px solid var(--line); }
 .tablehead { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 14px; }
 .tablewrap { overflow: auto; max-height: 520px; border-top: 1px solid var(--line); }
 #tbl th { position: sticky; top: 0; background: var(--panel2); text-align: left; padding: 8px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none; }
@@ -162,9 +167,6 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
         <option value="behind">Behind peers</option>
         <option value="review">Flagged for review</option>
       </select></div>
-    <div class="field"><label for="f-k">Minimum gap: <span id="k-out" class="num"></span></label>
-      <input id="f-k" type="range" min="0.5" max="2.5" step="0.25" value="1">
-      <span class="k-note" id="k-note"></span></div>
     <div class="field"><button class="btn" id="reset" type="button">Reset filters</button></div>
   </section>
 
@@ -187,8 +189,10 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   </div>
 
   <section class="card tablecard" aria-label="School list">
+    <details id="listbox">
+    <summary><span id="tbl-title">Schools</span><span class="sumhint">Click to show or hide the list</span></summary>
     <div class="tablehead">
-      <h2 id="tbl-title" style="margin:0">Schools</h2>
+      <span class="note">Click a column heading to sort. Click a row to see the school on the map.</span>
       <button class="btn" id="copy" type="button">Copy list as text</button>
     </div>
     <div class="tablewrap">
@@ -201,6 +205,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
         <tbody></tbody>
       </table>
     </div>
+    </details>
   </section>
 
   <section class="card">
@@ -208,15 +213,15 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <summary>How to read this, and what it can't tell you</summary>
       <h3>What the numbers are</h3>
       <p><b>Chronic absence</b> is the share of students who missed at least 10% of the days they were enrolled, for all students in <span class="yr">2025-26</span>. Lower is better.</p>
-      <p><b>Peers</b> are up to 15 schools most similar in context (fewer where few schools serve the same grades), from any district but only schools serving the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
+      <p><b>Peers</b> are up to 15 schools most similar in context (fewer where few schools serve the same grades). District-run schools are compared only with other district-run schools, never with charter schools. Charter schools are compared with all schools serving their grades, because there are too few charters to compare among themselves. Peers can come from any district but must serve the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
       <p><b>Peers' average</b> is the simple mean of the peers' chronic absence rates, not the median. <b>Gap</b> is a school's rate minus that average. Negative means fewer absences than similar schools.</p>
       <h3>What counts as a clear gap</h3>
-      <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least the chosen multiple of <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Moving the slider changes only the second test. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
+      <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
       <h3>Handle with care</h3>
       <ul>
         <li>A gap means a school differs from schools that look similar on paper. It does not say why. Local factors the data cannot see, such as programs, enrollment policies or reporting practice, can explain it.</li>
         <li>Two schools with unusually high absence (Orange County Workforce Innovation High and Martin R. Heninger Elementary) are marked for review. They are left out of peers' averages and are not ranked, so the numbers are not distorted. That does not mean they are measurement errors.</li>
-        <li>14 schools have no peers because fewer than six schools serve their grade span. Schools new in 2025-26, virtual and independent-study schools, preschool and special-education-only programs are not included.</li>
+        <li><span id="nopeer-n">18</span> schools have no peers because too few comparable schools serve their grade span. Schools new in 2025-26, virtual and independent-study schools, preschool and special-education-only programs are not included.</li>
         <li>Per-pupil spending is for 2024-25 and comes from the state's Every Student Succeeds Act school spending report. Other measures are 2025-26 state files, the U.S. Census Bureau's 2020-2024 American Community Survey and the Centers for Disease Control and Prevention's PLACES health estimates. Neighborhood figures belong to the census tract around the school, not to its students.</li>
         <li>Only the all-students group is shown. Results for student groups are not in this version.</li>
       </ul>
@@ -251,7 +256,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   }
 
   /* ---------- result for each school at the current threshold ---------- */
-  function kval() { return parseFloat($("f-k").value); }
+  const kval = () => 1;   // a clear gap is at least one typical peer-to-peer spread (tau)
   function result(s) {
     if (s.fl) return "review";
     if (s.e == null || s.g == null || s.q == null) return "na";
@@ -366,13 +371,10 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function renderSummary(rows) {
     const c = { better: 0, behind: 0, within: 0, review: 0, na: 0 };
     rows.forEach((s) => c[s._res]++);
-    const k = kval();
     $("chips").replaceChildren(
       chip("better", c.better, "better than peers"), chip("behind", c.behind, "behind peers"),
       chip("within", c.within, "within peer range"),
       h("span", { class: "total", text: rows.length + " of " + S.length + " schools shown" + (c.review ? " (" + c.review + " flagged)" : "") }));
-    $("k-out").textContent = d3.format(".2~f")(k) + " \u00d7 " + d3.format(".1f")(TAU) + " = " + d3.format(".1f")(k * TAU) + " pts";
-    $("k-note").textContent = "Lower shows more schools; higher shows only the largest gaps.";
   }
   function chip(cls, n, label) {
     const colors = { better: "var(--better)", behind: "var(--behind)", within: "var(--neutral)" };
@@ -412,7 +414,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const box = $("detail");
     if (st.sel == null) {
       box.replaceChildren(h("h2", { text: "Pick a school" }),
-        h("p", { class: "empty", text: "Click a dot on the map or a row in the table. You will see the 15 schools it is compared with, where it sits among them, and how their funding, staffing and neighborhoods line up." }));
+        h("p", { class: "empty", text: "Click a dot on the map or a row in the table. You will see the schools it is compared with, where it sits among them, and how their funding, staffing and neighborhoods line up." }));
       return;
     }
     const s = S[st.sel], r = s._res, peers = s.pr.map((i) => S[i]);
@@ -423,7 +425,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       kids.push(h("div", { class: "warn", text: "This school's chronic absence rate is unusually high even among similar schools. It is left out of peers' averages and is not ranked. Look at it directly before drawing conclusions." }));
       kids.push(trio(s));
     } else if (s.e == null) {
-      kids.push(h("div", { class: "warn", text: "No peers: fewer than six schools serve this grade span, so there is nothing fair to compare with." }));
+      kids.push(h("div", { class: "warn", text: "No peers: too few comparable schools serve this grade span (district-run schools are compared only with other district-run schools, and at least six are needed), so there is nothing fair to compare with." }));
       kids.push(h("div", { class: "trio" }, cell("Chronic absence", pct(s.r)), cell("Peers' average", "n/a"), cell("Gap", "n/a")));
     } else {
       kids.push(trio(s));
@@ -603,12 +605,12 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     let b = 0, w = 0, n = 0;
     S.forEach((s) => { if (s._res === "better") b++; else if (s._res === "behind") w++; if (s._res !== "na" && s._res !== "review") n++; });
     $("lede").textContent = b + " of " + n + " ranked schools have clearly lower chronic absence than similar schools, and " + w +
-      " have clearly higher, at a minimum gap of " + d3.format(".1f")(kval() * TAU) + " points. Each school is compared with up to 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
+      " have clearly higher, with a gap of at least " + d3.format(".1f")(TAU) + " points. Each school is compared with up to 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
   }
 
   function resetFilters() {
     ["f-search", "f-span", "f-district", "f-charter"].forEach((id) => { $(id).value = ""; });
-    $("f-show").value = "all"; $("f-k").value = "1";
+    $("f-show").value = "all";
     renderAll();
   }
 
@@ -616,12 +618,13 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     S = DATA.schools.map((s, i) => Object.assign(s, { i }));
     TAU = DATA.meta.tau; FDR = DATA.meta.fdr;
     document.querySelectorAll(".yr").forEach((e) => { e.textContent = DATA.meta.year; });
+    $("nopeer-n").textContent = S.filter((s) => s.pr.length === 0).length;
     $("tau-out").textContent = d3.format(".1f")(TAU);
     const spans = d3.rollups(S, (v) => v.length, (s) => s.sp).sort((a, b) => b[1] - a[1]);
     $("f-span").replaceChildren(new Option("All grade spans", ""), ...spans.map(([k, n]) => new Option(k + " (" + n + ")", k)));
     const dists = d3.rollups(S, (v) => v.length, (s) => s.d).sort((a, b) => a[0].localeCompare(b[0]));
     $("f-district").replaceChildren(new Option("All districts", ""), ...dists.map(([k, n]) => new Option(k + " (" + n + ")", k)));
-    ["f-search", "f-span", "f-district", "f-charter", "f-show", "f-k"].forEach((id) => $(id).addEventListener("input", () => renderAll()));
+    ["f-search", "f-span", "f-district", "f-charter", "f-show"].forEach((id) => $(id).addEventListener("input", () => renderAll()));
     $("reset").addEventListener("click", resetFilters);
     document.querySelectorAll("#tbl th").forEach((th) => th.addEventListener("click", () => {
       const k = th.dataset.k;
