@@ -53,10 +53,11 @@ python scripts/13_significance.py            # which gaps exceed chance? tiers +
 | outcome | source | script | rate |
 |---|---|---|---|
 | chronic absence | CDE chronic absenteeism file | `02_chronic_absenteeism.py`, `03`, `12`, `13` | students chronically absent / eligible enrollment |
+| English language arts | CAASPP Smarter Balanced county research file (`caaspp-elpac.ets.org`), percent meeting or exceeding standard, higher is better | `02c_caaspp_ela.py`, `17_caaspp_ela_gaps.py` | students meeting standard / students tested with scores |
 | suspension | CDE suspension file (`discipline/suspension26.txt`) | `02b_suspension.py`, `16_suspension_gaps.py` | students suspended at least once / cumulative enrollment |
 
 Peers are chosen from context only, so the same peers serve every outcome; each outcome gets its
-own gaps and its own peer-to-peer spread (tau: 3.9 points for absence, 0.9 for suspension).
+own gaps and its own peer-to-peer spread (tau: 3.9 points for absence, 0.9 for suspension, 9.7 for English language arts; peers predict ELA with correlation 0.83, 68% better than the same-grade-span average).
 `14_export_explorer.py` writes both into `schools.json`, and the page's Outcome selector switches
 between them. Suspension rates are low and skewed (median 0.8%, 21% of schools at 0), so the
 normal-approximation significance test is rougher than for absence. Peers predict suspension with

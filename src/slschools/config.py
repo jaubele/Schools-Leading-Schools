@@ -101,6 +101,16 @@ SOURCES = {
               "unduplicated students suspended / cumulative enrollment (percent). "
               "All-students row = ReportingCategory 'TA'.",
     ),
+    "caaspp_ela": dict(
+        level="school", join_key="cds", role="outcome",
+        ref_year="2025-26",
+        url="https://caaspp-elpac.ets.org/caaspp/researchfiles/sb_ca2026_all_30_csv_v1.zip",
+        notes="Smarter Balanced research file for Orange County (county 30), ELA and math, all "
+              "student groups, caret-delimited, zipped. Use Test ID 1 (ELA), Student Group ID 1 "
+              "(all students), Grade 13 (all grades combined), Type ID 7 (school). Rate = percent "
+              "who met or exceeded standard. HIGHER is better. Layout: "
+              "https://caaspp-elpac.ets.org/caaspp/ResearchFileFormatSB",
+    ),
 }
 
 

@@ -201,3 +201,20 @@ def test_suspension_loader_filters_and_flags_suppression():
     assert out["cds"].str.len().eq(14).all()
     assert out.set_index("school")["suspension_suppressed"].to_dict() == {"A": False, "B": True}
     assert out.loc[out["school"] == "B", "suspension_rate"].isna().all()
+
+
+def test_caaspp_loader_keeps_all_students_ela_school_rows():
+    import pandas as pd
+    from slschools.acquire import caaspp
+    raw = pd.DataFrame({
+        "county_code": ["30"] * 5, "district_code": ["10017"] * 5, "district": ["D"] * 5,
+        "school_code": ["0000001", "0000001", "0000001", "0000002", "0000000"],
+        "school": ["A", "A", "A", "B", "D"], "type_id": ["7", "7", "7", "7", "5"],
+        "test_id": ["1", "2", "1", "1", "1"], "group_id": ["1", "1", "31", "1", "1"],
+        "grade": ["13"] * 5, "tested": ["200", "200", "100", "40", "900"],
+        "met_count": ["100", "90", "30", "*", "400"], "ela_met_rate": ["50.00", "45.00", "30.00", "*", "44.4"],
+    })
+    out = caaspp.clean(raw)
+    assert list(out["school"]) == ["A", "B"]                 # school rows, ELA, all students, all grades
+    assert out.set_index("school")["ela_suppressed"].to_dict() == {"A": False, "B": True}
+    assert out.loc[out["school"] == "A", "ela_met_rate"].iloc[0] == 50.0
