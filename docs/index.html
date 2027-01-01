@@ -72,7 +72,9 @@ button { font: inherit; cursor: pointer; }
 .ramp i { display: block; width: 140px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--better), var(--neutral), var(--behind)); }
 .tip { position: absolute; z-index: 5; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 240px; }
 .tip b { display: block; font-size: 13px; }
-.hint { padding: 8px 14px 0; font-size: 12px; color: var(--muted); }
+.hint { padding: 8px 56px 0 14px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; }
+.autozoom { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); cursor: pointer; }
+.autozoom input { accent-color: var(--blue); }
 
 /* Detail panel */
 .detail { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
@@ -174,7 +176,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
 
   <div class="main">
     <section class="card mapcard" aria-label="Map of schools">
-      <div class="hint">Drag to pan, scroll or pinch to zoom, click a school to see its peers.</div>
+      <div class="hint"><span>Drag to pan, scroll or pinch to zoom, click a school to see its peers.</span><label class="autozoom"><input type="checkbox" id="f-autozoom" checked> Zoom to fit the schools shown</label></div>
       <svg id="map" role="img" aria-label="Map of Orange County schools colored by how their chronic absenteeism compares with similar schools"></svg>
       <div class="maptools"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zfit" type="button" aria-label="Reset view" title="Reset view">&#8962;</button></div>
       <div class="tip" id="tip" hidden></div>
@@ -588,10 +590,31 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     return wrap;
   }
 
+
+  /* ---------- animated zoom to the schools on show ---------- */
+  function fitTo(list) {
+    if (!zoom || !list.length || !$("f-autozoom").checked) return;
+    const el = $("map"), W = el.clientWidth, H = el.clientHeight, pad = 56;
+    const xs = list.map((s) => s._xy[0]), ys = list.map((s) => s._xy[1]);
+    const x0 = d3.min(xs), x1 = d3.max(xs), y0 = d3.min(ys), y1 = d3.max(ys);
+    const raw = Math.min((W - 2 * pad) / Math.max(x1 - x0, 40), (H - 2 * pad) / Math.max(y1 - y0, 40));
+    const k = Math.min(8, raw);
+    const t = k <= 1.05 ? d3.zoomIdentity : d3.zoomIdentity.translate(W / 2 - k * (x0 + x1) / 2, H / 2 - k * (y0 + y1) / 2).scale(k);
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    svg.transition().duration(still ? 0 : 750).ease(d3.easeCubicInOut).call(zoom.transform, t);
+  }
+  function shownSchools(focus) {
+    if (st.sel == null) return filtered();
+    const extra = [S[st.sel]].concat(S[st.sel].pr.map((i) => S[i]));
+    return focus ? extra : Array.from(new Set(filtered().concat(extra)));
+  }
+  function filtersChanged() { renderAll(); fitTo(shownSchools(false)); }
+
   /* ---------- selection and rendering ---------- */
   function select(i) {
     st.sel = i; st.cmp = null;
     renderDetail(); updateMap(); renderAll(true);
+    fitTo(shownSchools(true));
     if (i != null) { const row = document.querySelector('#tbl tr[data-i="' + i + '"]'); if (row) { const w = document.querySelector(".tablewrap"); w.scrollTop = Math.max(0, row.offsetTop - w.clientHeight / 2); } }
   }
   function renderAll(keepMap) {
@@ -611,7 +634,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function resetFilters() {
     ["f-search", "f-span", "f-district", "f-charter"].forEach((id) => { $(id).value = ""; });
     $("f-show").value = "all";
-    renderAll();
+    filtersChanged();
   }
 
   function init() {
@@ -624,7 +647,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     $("f-span").replaceChildren(new Option("All grade spans", ""), ...spans.map(([k, n]) => new Option(k + " (" + n + ")", k)));
     const dists = d3.rollups(S, (v) => v.length, (s) => s.d).sort((a, b) => a[0].localeCompare(b[0]));
     $("f-district").replaceChildren(new Option("All districts", ""), ...dists.map(([k, n]) => new Option(k + " (" + n + ")", k)));
-    ["f-search", "f-span", "f-district", "f-charter", "f-show"].forEach((id) => $(id).addEventListener("input", () => renderAll()));
+    ["f-search", "f-span", "f-district", "f-charter", "f-show"].forEach((id) => $(id).addEventListener("input", filtersChanged));
+    $("f-autozoom").addEventListener("input", () => { if ($("f-autozoom").checked) fitTo(shownSchools(false)); });
     $("reset").addEventListener("click", resetFilters);
     document.querySelectorAll("#tbl th").forEach((th) => th.addEventListener("click", () => {
       const k = th.dataset.k;
