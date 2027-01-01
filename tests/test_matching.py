@@ -182,3 +182,22 @@ def test_hybrid_keeps_equal_group_shares_and_whitens_within_groups():
     assert raw[0, 1] > 0.95 and out[0, 1] < 0.6
     peers = peer_sets(m, n_peers=5, metric="hybrid")
     assert (peers["cds"] != peers["peer_cds"]).all()
+
+
+def test_suspension_loader_filters_and_flags_suppression():
+    import pandas as pd
+    from slschools.acquire import suspension as su
+    raw = pd.DataFrame({
+        "academic_year": ["2025-26"] * 4, "level": ["S", "S", "S", "D"],
+        "county_code": ["30"] * 4, "district_code": ["10017"] * 4,
+        "school_code": ["0000001", "0000002", "0000001", ""],
+        "district": ["D"] * 4, "school": ["A", "B", "A", ""], "charter": ["N", "Y", "N", "All"],
+        "reporting_category": ["TA", "TA", "RB", "TA"],
+        "cumulative_enrollment": ["500", "80", "50", "900"],
+        "suspended_count": ["10", "*", "5", "30"], "suspension_rate": ["2.0", "*", "10.0", "3.3"],
+    })
+    out = su.clean(raw)
+    assert list(out["school"]) == ["A", "B"]                     # school level, all students only
+    assert out["cds"].str.len().eq(14).all()
+    assert out.set_index("school")["suspension_suppressed"].to_dict() == {"A": False, "B": True}
+    assert out.loc[out["school"] == "B", "suspension_rate"].isna().all()

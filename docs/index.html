@@ -178,6 +178,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   </header>
 
   <section class="card filters" aria-label="Filters">
+    <div class="field"><label for="f-outcome">Outcome</label><select id="f-outcome"><option value="abs">Chronic absence</option><option value="susp">Suspension</option></select></div>
     <div class="field"><label for="f-search">Find a school, district or city</label><input id="f-search" type="search" placeholder="e.g. Oxford, Santa Ana"></div>
     <div class="field"><label for="f-span">Grades served</label><select id="f-span"></select></div>
     <div class="field"><label for="f-district">District</label><select id="f-district"></select></div>
@@ -194,7 +195,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <div class="tip" id="tip" hidden></div>
       <div class="legend">
         <div class="ramp" id="lg-ramp" hidden><span id="lg-lo"></span><i></i><span id="lg-hi"></span></div>
-        <span id="lg-plain">Select a school to color its peers by how their chronic absence compares with it</span>
+        <span id="lg-plain"></span>
         <span>Dot size: enrollment</span>
       </div>
     </section>
@@ -213,7 +214,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <table id="tbl">
         <thead><tr>
           <th data-k="n">School</th><th data-k="d">District</th><th data-k="sp">Grades</th>
-          <th class="n" data-k="en">Enrollment</th><th class="n" data-k="r">Chronic absence</th>
+          <th class="n" data-k="en">Enrollment</th><th class="n" data-k="r" id="th-r">Chronic absence</th>
           <th class="n" data-k="e">Peers' average</th><th class="n" data-k="g">Gap (points)</th><th data-k="tier">Result</th>
         </tr></thead>
         <tbody></tbody>
@@ -226,15 +227,15 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     <details>
       <summary>How to read this, and what it can't tell you</summary>
       <h3>What the numbers are</h3>
-      <p><b>Chronic absence</b> is the share of students who missed at least 10% of the days they were enrolled, for all students in <span class="yr">2025-26</span>. Lower is better.</p>
+      <p id="o-def"></p>
       <p><b>Peers</b> are up to 15 schools most similar in context, found by measuring how far apart two schools are across all 16 measures (after putting each measure on a common scale within its grade level (elementary, middle or high), and giving each of the three groups equal weight), then taking the 15 closest (fewer where few schools serve the same grades). District-run schools are compared only with other district-run schools, never with charter schools. Charter schools are compared with all schools serving their grades, because there are too few charters to compare among themselves. Peers can come from any district but must serve the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
-      <p><b>Peers' average</b> is the simple mean of the peers' chronic absence rates, not the median. <b>Gap</b> is a school's rate minus that average. Negative means fewer absences than similar schools.</p>
+      <p><b>Peers' average</b> is the simple mean of the peers' rates, not the median. <b>Gap</b> is a school's rate minus that average. Negative means a lower rate than similar schools.</p>
       <h3>What counts as a clear gap</h3>
       <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
       <h3>Three ways of measuring distance, compared</h3>
-      <p>We tested three ways of deciding how alike two schools are. Chronic absence is never used to pick peers. It is used only afterward, to check how well each set of peers predicts each school's actual rate.</p>
+      <p>We tested three ways of deciding how alike two schools are. Outcomes (chronic absence, suspension) are never used to pick peers. They are used only afterward, to check how well each set of peers predicts each school's actual rate. The comparison below was run on chronic absence. With the same peers, suspension rates match at 0.73, and the peers' average predicts them about 21% better than the average of all schools with the same grade span (chronic absence: 43%).</p>
       <ul>
-        <li><b>Weighted straight-line distance (used on this page).</b> Each measure is put on a common scale, the three groups count equally, and the distance is the ordinary straight-line distance across all 16 measures. Peers' averages match actual rates at 0.71 (1.0 would be perfect), with an average miss of 3.3 points.</li>
+        <li><b>Weighted straight-line distance (used on this page).</b> Each measure is put on a common scale, the three groups count equally, and the distance is the ordinary straight-line distance across all 16 measures. For chronic absence, peers' averages match actual rates at 0.71 (1.0 would be perfect), with an average miss of 3.3 points.</li>
         <li><b>Mahalanobis distance (all measures together).</b> A widely used method that adjusts for measures that move together, such as income and education. Here it matched at 0.63, with an average miss of 3.7 points, which is clearly less accurate. It gives neighborhood measures about half the weight, and it gives small differences the same say as large, shared patterns, including differences that may be noise.</li>
         <li><b>Hybrid (adjusts for overlap within each group, then counts the groups equally).</b> Matched at 0.69, with an average miss of 3.4 points. That is not distinguishable from the method used here, given the margin of error.</li>
       </ul>
@@ -242,10 +243,11 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <h3>Handle with care</h3>
       <ul>
         <li>A gap means a school differs from schools that look similar on paper. It does not say why. Local factors the data cannot see, such as programs, enrollment policies or reporting practice, can explain it.</li>
-        <li>Two schools with unusually high absence (Orange County Workforce Innovation High and Martin R. Heninger Elementary) are marked for review. They are left out of peers' averages and are not ranked, so the numbers are not distorted. That does not mean they are measurement errors.</li>
+        <li id="flag-note"></li>
         <li><span id="nopeer-n">18</span> schools have no peers because too few comparable schools serve their grade span. Schools new in 2025-26, virtual and independent-study schools, preschool and special-education-only programs are not included.</li>
         <li>Per-pupil spending is for 2024-25 and comes from the state's Every Student Succeeds Act school spending report. Other measures are 2025-26 state files, the U.S. Census Bureau's 2020-2024 American Community Survey and the Centers for Disease Control and Prevention's PLACES health estimates. Neighborhood figures belong to the census tract around the school, not to its students.</li>
         <li>Only the all-students group is shown. Results for student groups are not in this version.</li>
+        <li>Suspension rates are low and skewed: the median school suspends under 1% of students, and about one in five schools suspended no one. Small differences in points can be large in relative terms, and the statistical test treats rates as roughly normal, which is less accurate near zero. Read suspension gaps as a starting point for a conversation.</li>
       </ul>
     </details>
   </section>
@@ -259,6 +261,28 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   const $ = (id) => document.getElementById(id);
   const svg = d3.select("#map");
   let DATA = null, S = [], TAU = 3.9, FDR = 0.1;
+  const OUTCOMES = {
+    abs: { name: "Chronic absence", lc: "chronic absence", axisMin: 10, scale: 12, diff: 15,
+      def: "Chronic absence is the share of students who missed at least 10% of the days they were enrolled, for all students in " },
+    susp: { name: "Suspension rate", lc: "suspension rate", axisMin: 3, scale: 3, diff: 4,
+      def: "Suspension rate is the share of students suspended at least once, for all students in " },
+  };
+  let OC = OUTCOMES.abs, OCK = "abs";
+  function applyOutcome(k) {
+    OCK = k; OC = OUTCOMES[k];
+    TAU = k === "abs" ? DATA.meta.tau : DATA.meta.tau_s;
+    S.forEach((s) => {
+      const o = s._o[k];
+      s.r = o ? o[0] : null; s.e = o ? o[1] : null; s.g = o ? o[2] : null; s.q = o ? o[3] : null; s.fl = o ? o[4] : 0;
+    });
+    $("th-r").textContent = OC.name;
+    $("o-def").textContent = OC.def + DATA.meta.year + ". Lower is better.";
+    $("tau-out").textContent = d3.format(".1f")(TAU);
+    const fl = S.filter((s) => s.fl).map((s) => s.n).sort();
+    $("flag-note").textContent = fl.length
+      ? fl.length + " schools have a " + OC.lc + " that is unusual even among similar schools (" + fl.join(", ") + "). They are marked for review, left out of peers' averages and not ranked, so the numbers are not distorted. That does not mean they are measurement errors."
+      : "No schools are marked for review.";
+  }
   const st = { sel: null, cmp: null, sortKey: "g", sortDir: 1, zoomK: 1 };
   let proj = null, zoom = null, gRoot, gCounty, gLabels, gLinks, gDots, dots;
 
@@ -362,15 +386,16 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const keep = new Set(filtered().map((s) => s.i));
     const peers = new Set(st.sel != null ? S[st.sel].pr : []);
     dots.attr("r", radius)
-      .attr("fill", (s) => (st.sel == null ? cssVar("--dot-grey") : colorFor(diffFromSel(s), 15)))
+      .attr("fill", (s) => (st.sel == null ? cssVar("--dot-grey") : colorFor(diffFromSel(s), OC.diff)))
       .attr("display", (s) => (st.sel != null ? (s.i === st.sel || peers.has(s.i) ? null : "none") : (keep.has(s.i) ? null : "none")))
       .attr("opacity", (s) => (st.sel != null ? 1 : 0.8))
       .attr("class", (s) => "school" + (st.sel == null ? " plain" : "") + (s.i === st.sel ? " sel" : s.i === st.cmp ? " cmp" : peers.has(s.i) ? " peer" : ""));
     dots.filter((s) => s.i === st.sel || peers.has(s.i)).raise();
     const on = st.sel != null;
     $("lg-ramp").hidden = !on; $("lg-plain").hidden = on;
+    $("lg-plain").textContent = "Select a school to color its peers by how their " + OC.lc + " compares with it";
     if (on) {
-      $("lg-lo").textContent = "Peer has lower chronic absence than " + S[st.sel].n;
+      $("lg-lo").textContent = "Peer has a lower " + OC.lc + " than " + S[st.sel].n;
       $("lg-hi").textContent = "Higher";
     }
     drawLinks();
@@ -387,7 +412,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function showTip(ev, s) {
     const tip = $("tip"), box = $("map").getBoundingClientRect();
     tip.replaceChildren(h("b", { text: s.n }), h("span", { text: s.d }), h("br"),
-      h("span", { text: s.fl || s.e == null ? "Chronic absence " + pct(s.r) : pct(s.r) + " vs " + pct(s.e) + " expected (" + pts(s.g) + " pts)" }), h("br"),
+      h("span", { text: s.fl || s.e == null ? OC.name + " " + pct(s.r) : pct(s.r) + " vs " + pct(s.e) + " expected (" + pts(s.g) + " pts)" }), h("br"),
       h("span", { text: RESULT_TEXT[s._res] }));
     const dsel = diffFromSel(s);
     if (dsel != null) tip.append(h("br"), h("b", { text: pts(dsel) + " pts vs " + S[st.sel].n }));
@@ -461,11 +486,11 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
         h("span", { class: "note", text: "On average its peers are " + d3.format(".2f")(fit.avg) + " apart from it (lower is more alike). That is closer than " + fit.closer + "% of schools' peer groups." })));
     }
     if (s.fl) {
-      kids.push(h("div", { class: "warn", text: "This school's chronic absence rate is unusually high even among similar schools. It is left out of peers' averages and is not ranked. Look at it directly before drawing conclusions." }));
+      kids.push(h("div", { class: "warn", text: "This school's " + OC.lc + " is unusual even among similar schools. It is left out of peers' averages and is not ranked. Look at it directly before drawing conclusions." }));
       kids.push(trio(s));
     } else if (s.e == null) {
       kids.push(h("div", { class: "warn", text: "No peers: too few comparable schools serve this grade span (district-run schools are compared only with other district-run schools, and at least six are needed), so there is nothing fair to compare with." }));
-      kids.push(h("div", { class: "trio" }, cell("Chronic absence", pct(s.r)), cell("Peers' average", "n/a"), cell("Gap", "n/a")));
+      kids.push(h("div", { class: "trio" }, cell(OC.name, pct(s.r)), cell("Peers' average", "n/a"), cell("Gap", "n/a")));
     } else {
       kids.push(trio(s));
       kids.push(h("p", { class: "note", text: gapSentence(s, r) }));
@@ -491,7 +516,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   const cell = (l, v, color) => h("div", {}, h("small", { text: l }), h("strong", { text: v, style: color ? "color:" + color : "" }));
   function trio(s) {
     const color = s._res === "better" ? "var(--better)" : s._res === "behind" ? "var(--behind-text)" : null;
-    return h("div", { class: "trio" }, cell("Chronic absence", pct(s.r)), cell("Peers' average", s.fl ? "n/a" : pct(s.e)), cell("Gap (points)", s.fl ? "n/a" : pts(s.g), color));
+    return h("div", { class: "trio" }, cell(OC.name, pct(s.r)), cell("Peers' average", s.fl ? "n/a" : pct(s.e)), cell("Gap (points)", s.fl ? "n/a" : pts(s.g), color));
   }
   function gapSentence(s, r) {
     const a = Math.abs(s.g), dir = s.g < 0 ? "lower" : "higher";
@@ -518,12 +543,12 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function strip(s, peers) {
     const W = 320, H = 70, m = 14;
     const vals = peers.filter((p) => !p.fl && p.r != null).map((p) => p.r);
-    const lo = Math.min(0, d3.min(vals.concat([s.r]))), hi = Math.max(10, d3.max(vals.concat([s.r]))) * 1.05;
+    const lo = Math.min(0, d3.min(vals.concat([s.r]))), hi = Math.max(OC.axisMin, d3.max(vals.concat([s.r]))) * 1.05;
     const x = d3.scaleLinear([lo, hi], [m, W - m]);
     const NS = "http://www.w3.org/2000/svg";
     const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
     const svgEl = el("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", class: "strip", role: "img",
-      "aria-label": "Chronic absence of " + s.n + " (" + pct(s.r) + ") against its peers, whose average is " + pct(s.e) });
+      "aria-label": OC.name + " of " + s.n + " (" + pct(s.r) + ") against its peers, whose average is " + pct(s.e) });
     svgEl.append(el("line", { x1: m, x2: W - m, y1: 40, y2: 40, stroke: cssVar("--line"), "stroke-width": 2 }));
     x.ticks(5).forEach((t) => {
       svgEl.append(el("line", { x1: x(t), x2: x(t), y1: 40, y2: 45, stroke: cssVar("--muted") }));
@@ -635,7 +660,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
 
     const tb = h("tbody");
     tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: "Outcome" })));
-    tb.append(h("tr", { class: "out" }, h("td", { text: "Chronic absence" }), h("td", { class: "n", text: pct(a.r) }), h("td", { class: "n", text: pct(b.r) }),
+    tb.append(h("tr", { class: "out" }, h("td", { text: OC.name }), h("td", { class: "n", text: pct(a.r) }), h("td", { class: "n", text: pct(b.r) }),
       h("td", {}, h("span", { class: "lvtxt", text: a.r == null || b.r == null ? "n/a" : pts(b.r - a.r) + " pts" }))));
     let lastG = null;
     rows.forEach((r) => {
@@ -698,8 +723,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function renderLede() {
     let b = 0, w = 0, n = 0;
     S.forEach((s) => { if (s._res === "better") b++; else if (s._res === "behind") w++; if (s._res !== "na" && s._res !== "review") n++; });
-    $("lede").textContent = b + " of " + n + " ranked schools have clearly lower chronic absence than similar schools, and " + w +
-      " have clearly higher, with a gap of at least " + d3.format(".1f")(TAU) + " points. Each school is compared with up to 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
+    $("lede").textContent = b + " of " + n + " ranked schools have a clearly lower " + OC.lc + " than similar schools, and " + w +
+      " have a clearly higher one, with a gap of at least " + d3.format(".1f")(TAU) + " points. Each school is compared with up to 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
   }
 
   function resetFilters() {
@@ -709,10 +734,16 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
 
   function init() {
     S = DATA.schools.map((s, i) => Object.assign(s, { i }));
-    TAU = DATA.meta.tau; FDR = DATA.meta.fdr;
+    FDR = DATA.meta.fdr;
+    S.forEach((s) => { s._o = { abs: [s.r, s.e, s.g, s.q, s.fl], susp: s.su }; });
     document.querySelectorAll(".yr").forEach((e) => { e.textContent = DATA.meta.year; });
     $("nopeer-n").textContent = S.filter((s) => s.pr.length === 0).length;
-    $("tau-out").textContent = d3.format(".1f")(TAU);
+    applyOutcome("abs");
+    $("f-outcome").addEventListener("input", () => {
+      applyOutcome($("f-outcome").value);
+      renderAll();
+      fitTo(shownSchools(st.sel != null));
+    });
     const spans = d3.rollups(S, (v) => v.length, (s) => s.sp).sort((a, b) => b[1] - a[1]);
     $("f-span").replaceChildren(new Option("All grade spans", ""), ...spans.map(([k, n]) => new Option(k + " (" + n + ")", k)));
     const dists = d3.rollups(S, (v) => v.length, (s) => s.d).sort((a, b) => a[0].localeCompare(b[0]));
@@ -733,7 +764,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     $("zfit").addEventListener("click", () => svg.transition().duration(250).call(zoom.transform, d3.zoomIdentity));
     $("copy").addEventListener("click", async () => {
       const rows = (renderTable.sorted || []).map((s) => [s.n, s.d, s.sp, s.en, s.r, s.fl ? "" : s.e, s.fl ? "" : s.g, RESULT_TEXT[s._res]].join("\t"));
-      const text = ["School\tDistrict\tGrades\tEnrollment\tChronic absence %\tPeers' average %\tGap (points)\tResult"].concat(rows).join("\n");
+      const text = ["School\tDistrict\tGrades\tEnrollment\t" + OC.name + " %\tPeers' average %\tGap (points)\tResult"].concat(rows).join("\n");
       try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied " + rows.length + " rows"; }
       catch (e) { $("copy").textContent = "Copy was blocked here"; }
       setTimeout(() => { $("copy").textContent = "Copy list as text"; }, 2200);

@@ -48,6 +48,20 @@ python scripts/12_evaluate_and_rank.py       # do peers predict the outcome? ran
 python scripts/13_significance.py            # which gaps exceed chance? tiers + selectivity
 ```
 
+## Outcomes
+
+| outcome | source | script | rate |
+|---|---|---|---|
+| chronic absence | CDE chronic absenteeism file | `02_chronic_absenteeism.py`, `03`, `12`, `13` | students chronically absent / eligible enrollment |
+| suspension | CDE suspension file (`discipline/suspension26.txt`) | `02b_suspension.py`, `16_suspension_gaps.py` | students suspended at least once / cumulative enrollment |
+
+Peers are chosen from context only, so the same peers serve every outcome; each outcome gets its
+own gaps and its own peer-to-peer spread (tau: 3.9 points for absence, 0.9 for suspension).
+`14_export_explorer.py` writes both into `schools.json`, and the page's Outcome selector switches
+between them. Suspension rates are low and skewed (median 0.8%, 21% of schools at 0), so the
+normal-approximation significance test is rougher than for absence. Peers predict suspension with
+correlation 0.73 (21% better than the same-grade-span average).
+
 ## Distance methods (tested, read-only comparison in `scripts/15_compare_distance_metrics.py`)
 
 `peer_sets(..., metric=...)` supports three distances; the default is `euclidean`.

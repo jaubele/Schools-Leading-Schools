@@ -44,11 +44,13 @@ def sampling_var(rate_pct: pd.Series, n: pd.Series) -> pd.Series:
     return p * (1 - p) / n
 
 
-def expected_sampling_var(df: pd.DataFrame, peers: pd.DataFrame, min_peers: int = 5) -> pd.DataFrame:
+def expected_sampling_var(df: pd.DataFrame, peers: pd.DataFrame, min_peers: int = 5,
+                          outcome: str = "chronic_absent_rate",
+                          n_col: str = "eligible_enrollment") -> pd.DataFrame:
     """Variance of each school's expected rate, built from the SAME peers the expectation
     used (peers with an outcome that were not flagged as outliers). Returns v_exp and m."""
-    ok = df[~df["flagged"] & df["chronic_absent_rate"].notna()].set_index("cds")
-    v = sampling_var(ok["chronic_absent_rate"], ok["eligible_enrollment"])
+    ok = df[~df["flagged"] & df[outcome].notna()].set_index("cds")
+    v = sampling_var(ok[outcome], ok[n_col])
     p = peers[peers["peer_cds"].isin(ok.index)].assign(v=lambda x: x["peer_cds"].map(v))
     agg = p.groupby("cds")["v"].agg(["sum", "count"])
     out = pd.DataFrame({"m": agg["count"], "v_exp": agg["sum"] / agg["count"] ** 2})
@@ -71,16 +73,17 @@ def bh_fdr(p: pd.Series) -> pd.Series:
 
 
 def test_gaps(gaps: pd.DataFrame, peers: pd.DataFrame, fdr: float = FDR, min_peers: int = 5,
-              practical_mult: float = 1.0):
-    """`gaps` needs cds, chronic_absent_rate (percent), eligible_enrollment, expected (percent),
-    flagged. A "clear gap" must be real AND at least `practical_mult` x tau in size (1.0 means
+              practical_mult: float = 1.0, outcome: str = "chronic_absent_rate",
+              n_col: str = "eligible_enrollment"):
+    """`gaps` needs cds, the outcome column (percent; default chronic_absent_rate), the
+    denominator column n_col (default eligible_enrollment), expected (percent), flagged. A "clear gap" must be real AND at least `practical_mult` x tau in size (1.0 means
     one typical peer-to-peer spread, which roughly a third of schools exceed; raise it for a
     shorter, more selective list). Returns (results indexed like `gaps`, tau in points)."""
     d = gaps.copy()
-    ev = expected_sampling_var(d, peers, min_peers)
+    ev = expected_sampling_var(d, peers, min_peers, outcome, n_col)
     d = d.merge(ev, left_on="cds", right_index=True, how="left")
-    d["v_i"] = sampling_var(d["chronic_absent_rate"], d["eligible_enrollment"])
-    d["gap_p"] = (d["chronic_absent_rate"] - d["expected"]) / 100          # proportion units
+    d["v_i"] = sampling_var(d[outcome], d[n_col])
+    d["gap_p"] = (d[outcome] - d["expected"]) / 100          # proportion units
     testable = d["v_exp"].notna() & d["gap_p"].notna() & ~d["flagged"]
 
     tau2 = estimate_tau2(d.loc[testable, "gap_p"], d.loc[testable, "v_i"],

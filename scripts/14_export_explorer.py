@@ -31,6 +31,9 @@ def main() -> None:
     mat = pd.read_parquet(P / "context_matrix.parquet")[["cds", "n_imputed"] + FEATURES + DESCRIPTIVE]
     mat = mat.rename(columns={c: "m_" + c for c in FEATURES + DESCRIPTIVE})
     _, tau_pp = test_gaps(g, peers)           # typical peer-to-peer spread, in points
+    gs = pd.read_parquet(P / "gaps_suspension.parquet").set_index("cds")
+    _, tau_s = test_gaps(gs.reset_index(), peers, outcome="suspension_rate",
+                         n_col="cumulative_enrollment")
 
     d = g.reset_index(drop=True)
     for extra in (spine, enr, fin, stf, acs, mat):
@@ -45,6 +48,14 @@ def main() -> None:
 
     def num(v, nd=1):
         return None if pd.isna(v) else round(float(v), nd)
+
+    def susp(c):
+        """Suspension result [rate, expected, gap, q, flagged] (None if no rate)."""
+        if c not in gs.index or pd.isna(gs.at[c, "suspension_rate"]):
+            return None
+        x = gs.loc[c]
+        return [num(x["suspension_rate"]), num(x["expected"], 2), num(x["gap_pp"], 2),
+                num(x["q_sampling"], 4), int(bool(x["flagged"]))]
 
     rows = []
     for i, r in d.iterrows():
@@ -65,9 +76,10 @@ def main() -> None:
             "f": [None if pd.isna(r["m_" + c]) else round(float(r["m_" + c]), 3) for c in FEATURES],
             "x": [None if pd.isna(r["m_" + c]) else round(float(r["m_" + c]), 1) for c in DESCRIPTIVE],
             "ni": int(r["n_imputed"]),
+            "su": susp(r["cds"]),
         })
     OUT.mkdir(parents=True, exist_ok=True)
-    meta = {"tau": round(tau_pp, 2), "fdr": FDR, "year": config.TARGET_YEAR}
+    meta = {"tau": round(tau_pp, 2), "tau_s": round(tau_s, 2), "fdr": FDR, "year": config.TARGET_YEAR}
     (OUT / "schools.json").write_text(json.dumps({"meta": meta, "schools": rows},
                                                  separators=(",", ":")))
 

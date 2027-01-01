@@ -93,6 +93,14 @@ SOURCES = {
         notes="File is v2 per the filename. Keep the suppressed flag. "
               "All-students row = ReportingCategory 'TA'.",
     ),
+    "suspension": dict(
+        level="school", join_key="cds", role="outcome",
+        ref_year="2025-26",
+        url="https://www3.cde.ca.gov/demo-downloads/discipline/suspension26.txt",
+        notes="CDE suspension download, one row per entity x reporting category. Rate = "
+              "unduplicated students suspended / cumulative enrollment (percent). "
+              "All-students row = ReportingCategory 'TA'.",
+    ),
 }
 
 
