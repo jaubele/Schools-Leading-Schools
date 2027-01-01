@@ -54,6 +54,14 @@ button { font: inherit; cursor: pointer; }
 /* Map + panel */
 .main { display: grid; grid-template-columns: minmax(0, 2.5fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 900px) { .main { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 901px) {
+  .main.sel { grid-template-columns: minmax(0, 1.2fr) minmax(520px, 1fr); }
+  .main.sel .detail { position: sticky; top: 8px; max-height: calc(100vh - 16px); font-size: 15px; --dpad: 20px; gap: 16px; }
+  .main.sel .detail h2 { font-size: 22px; }
+  .main.sel .detail .btn { padding: 9px 16px; }
+  .main.sel .cmptbl th, .main.sel .cmptbl td, .main.sel .ctx th, .main.sel .ctx td { font-size: 14px; padding: 7px 8px; }
+  .main.sel .peers li { padding: 10px 0; }
+}
 .mapcard { position: relative; overflow: hidden; }
 #map { display: block; width: 100%; height: var(--maph); cursor: grab; touch-action: none; background: var(--panel2); }
 #map:active { cursor: grabbing; }
@@ -77,7 +85,7 @@ button { font: inherit; cursor: pointer; }
 .autozoom input { accent-color: var(--blue); }
 
 /* Detail panel */
-.detail { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.detail { --dpad: 16px; padding: var(--dpad); display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 @media (min-width: 901px) { .detail { max-height: calc(var(--maph) + 100px); } }
 .detail .empty { color: var(--muted); }
 .detail h2 { font: 700 20px/1.2 var(--font); margin: 0; }
@@ -105,6 +113,16 @@ table { border-collapse: collapse; width: 100%; }
 
 /* Table */
 
+
+.meter { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.meter .seg { display: inline-flex; gap: 2px; }
+.meter .seg i { width: 12px; height: 8px; border-radius: 2px; background: var(--panel2); border: 1px solid var(--line); }
+.meter.m4 .seg i:nth-child(-n+4), .meter.m3 .seg i:nth-child(-n+3) { background: var(--blue); border-color: var(--blue); }
+.meter.m2 .seg i:nth-child(-n+2) { background: var(--gold); border-color: #b98a43; }
+.meter.m1 .seg i:nth-child(1) { background: var(--orange); border-color: #b4593a; }
+.fitbox { display: flex; flex-direction: column; gap: 4px; background: var(--panel2); border-radius: 8px; padding: 10px 12px; }
+.fitbox .meter { font-size: 14px; }
+.peers small .meter { margin-top: 3px; font-weight: 500; font-size: 11.5px; }
 .school.cmp { stroke: var(--ink); stroke-width: 3.5; }
 .link.cmp { stroke-dasharray: none; stroke-width: 2.2; opacity: 1; }
 .peers li.active { background: var(--panel2); border-radius: 6px; padding-left: 8px; padding-right: 8px; }
@@ -113,10 +131,13 @@ table { border-collapse: collapse; width: 100%; }
 .cmpnav { display: flex; align-items: center; gap: 8px; }
 .cmpnav .btn { padding: 4px 12px; }
 .cmpcount { color: var(--muted); font-size: 12.5px; flex: 1; text-align: center; }
-.cmpscroll { overflow-x: auto; }
+.cmpscroll { overflow: visible; }
 .cmptbl th, .cmptbl td { padding: 5px 6px; border-bottom: 1px solid var(--line); font-size: 12.5px; text-align: left; vertical-align: middle; }
 .cmptbl th.n, .cmptbl td.n { text-align: right; white-space: nowrap; }
-.cmptbl thead th { color: var(--muted); font-weight: 500; }
+.cmptbl thead th { position: sticky; top: calc(1px - var(--dpad)); z-index: 3; background: var(--blue); color: #fff; font-weight: 700; font-size: 13px; padding: 10px 8px; border-bottom: 0; box-shadow: 0 2px 0 var(--gold); }
+.cmptbl thead th span { display: block; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: auto; }
+.cmptbl thead th:not(.n) span { margin-left: 0; }
+.cmptbl thead th small { display: block; font-weight: 400; font-size: 11px; opacity: .85; }
 .cmptbl tr.grp th { background: var(--panel2); color: var(--blue); font-weight: 700; font-size: 12px; }
 .cmptbl tr.out td { font-weight: 700; }
 .dbar { display: inline-block; width: 54px; height: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; vertical-align: middle; overflow: hidden; margin-right: 6px; }
@@ -159,16 +180,6 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     <div class="field"><label for="f-search">Find a school, district or city</label><input id="f-search" type="search" placeholder="e.g. Oxford, Santa Ana"></div>
     <div class="field"><label for="f-span">Grades served</label><select id="f-span"></select></div>
     <div class="field"><label for="f-district">District</label><select id="f-district"></select></div>
-    <div class="field"><label for="f-charter">School type</label>
-      <select id="f-charter"><option value="">All schools</option><option value="0">District-run</option><option value="1">Charter</option></select></div>
-    <div class="field"><label for="f-show">Show</label>
-      <select id="f-show">
-        <option value="all">All schools</option>
-        <option value="clear">Clear gaps only</option>
-        <option value="better">Better than peers</option>
-        <option value="behind">Behind peers</option>
-        <option value="review">Flagged for review</option>
-      </select></div>
     <div class="field"><button class="btn" id="reset" type="button">Reset filters</button></div>
   </section>
 
@@ -270,15 +281,11 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   /* ---------- filters ---------- */
   function filtered() {
     const q = $("f-search").value.trim().toLowerCase();
-    const span = $("f-span").value, dist = $("f-district").value, ch = $("f-charter").value, show = $("f-show").value;
+    const span = $("f-span").value, dist = $("f-district").value;
     return S.filter((s) => {
       if (span && s.sp !== span) return false;
       if (dist && s.d !== dist) return false;
-      if (ch !== "" && String(s.ch) !== ch) return false;
       if (q && !(s.n + " " + s.d + " " + s.c).toLowerCase().includes(q)) return false;
-      const r = s._res;
-      if (show === "clear") return r === "better" || r === "behind";
-      if (show !== "all") return r === show;
       return true;
     });
   }
@@ -426,6 +433,11 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     kids.push(back);
     kids.push(h("div", {}, h("h2", { text: s.n }), h("div", { class: "sub", text: s.d + " \u00b7 " + s.c + " \u00b7 Grades " + s.sp + (s.ch ? " \u00b7 Charter" : "") + " \u00b7 " + d3.format(",")(s.en) + " students" })));
     kids.push(h("div", {}, h("span", { class: "badge " + r, text: RESULT_TEXT[r] })));
+    const fit = peers.length ? fitOf(s) : null;
+    if (fit) {
+      kids.push(h("div", { class: "fitbox" }, h("b", { text: "How well do its peers match?" }), meter(fit.closer),
+        h("span", { class: "note", text: "On average its peers are " + d3.format(".2f")(fit.avg) + " apart from it (lower is more alike). That is closer than " + fit.closer + "% of schools' peer groups." })));
+    }
     if (s.fl) {
       kids.push(h("div", { class: "warn", text: "This school's chronic absence rate is unusually high even among similar schools. It is left out of peers' averages and is not ranked. Look at it directly before drawing conclusions." }));
       kids.push(trio(s));
@@ -438,11 +450,13 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       kids.push(strip(s, peers));
     }
     if (peers.length) {
-      kids.push(h("div", {}, h("h2", { text: "Context compared with its peers" }), ctxTable(s, peers)));
+      kids.push(st.cmp != null ? h("div", {}, h("h2", { text: "Key context: this school vs " + S[st.cmp].n }), ctxTable(s, peers, S[st.cmp]))
+        : h("div", {}, h("h2", { text: "Context compared with its peers" }), ctxTable(s, peers)));
       const same = peers.filter((p) => p.d === s.d).length;
       if (st.cmp != null) kids.push(renderCompare(s, S[st.cmp]));
       const li = peers.map((p) => {
-        const b = h("button", { type: "button", "aria-pressed": String(p.i === st.cmp) }, h("b", { text: p.n }), h("small", { text: p.d + " \u00b7 " + p.c + (p.d === s.d ? " (same district)" : "") }));
+        const dd = s.pd[peers.indexOf(p)];
+        const b = h("button", { type: "button", "aria-pressed": String(p.i === st.cmp) }, h("b", { text: p.n }), h("small", {}, p.d + " \u00b7 " + p.c + (p.d === s.d ? " (same district)" : ""), h("br"), dd == null ? "" : meter(pairCloser(dd))));
         b.addEventListener("click", () => compare(p.i));
         return h("li", { class: p.i === st.cmp ? "active" : "" }, b, h("span", { class: "r" }, h("b", { text: p.fl ? "n/a" : pct(p.r) }), h("small", { text: p.fl ? "flagged" : pts(p.g) + " vs its peers" })));
       });
@@ -465,13 +479,19 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     else t += " Within what chance and normal variation among similar schools would produce.";
     return t;
   }
-  function ctxTable(s, peers) {
+  function ctxTable(s, peers, other) {
+    const signed = (d, f) => (d > 0 ? "+" : d < 0 ? "\u2212" : "") + f(Math.abs(d));
     const rows = CTX.map(([k, label, f]) => {
+      if (other) {
+        const va = s[k], vb = other[k];
+        return h("tr", {}, h("td", { text: label }), h("td", { text: f(va) }), h("td", { text: f(vb) }), h("td", { text: va == null || vb == null ? "n/a" : signed(vb - va, f) }));
+      }
       const vals = peers.map((p) => p[k]).filter((v) => v != null);
       const avg = vals.length ? d3.mean(vals) : null;
       return h("tr", {}, h("td", { text: label }), h("td", { text: f(s[k]) }), h("td", { text: f(avg == null ? null : (k === "ppe" || k === "inc" ? Math.round(avg / 10) * 10 : avg)) }));
     });
-    return h("table", { class: "ctx" }, h("thead", {}, h("tr", {}, h("th", { text: "" }), h("th", { text: "This school" }), h("th", { text: "Peer average" }))), h("tbody", {}, ...rows));
+    const head = other ? ["", "This school", other.n, "Peer minus this school"] : ["", "This school", "Peer average"];
+    return h("table", { class: "ctx" }, h("thead", {}, h("tr", {}, ...head.map((t) => h("th", { text: t })))), h("tbody", {}, ...rows));
   }
   function strip(s, peers) {
     const W = 320, H = 70, m = 14;
@@ -495,6 +515,30 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     wrap.append(svgEl); return wrap;
   }
 
+
+
+  /* ---------- overall distance indicators ---------- */
+  let allPairD = null, schoolFit = null;
+  const BANDS = [[75, 4, "Very close match"], [50, 3, "Close match"], [25, 2, "Moderate match"], [0, 1, "Weak match"]];
+  function band(closerPct) { return BANDS.find((b) => closerPct >= b[0]); }
+  function pairCloser(dist) {
+    if (!allPairD) allPairD = S.flatMap((x) => x.pd).sort(d3.ascending);
+    return Math.round(100 * (1 - d3.bisectLeft(allPairD, dist) / allPairD.length));
+  }
+  function fitOf(s) {
+    if (!schoolFit) {
+      const m = S.filter((x) => x.pd.length).map((x) => [x.i, d3.mean(x.pd)]);
+      const sorted = m.map((e) => e[1]).sort(d3.ascending);
+      schoolFit = { avg: new Map(m), sorted };
+    }
+    const avg = schoolFit.avg.get(s.i);
+    if (avg == null) return null;
+    return { avg, closer: Math.round(100 * (1 - d3.bisectLeft(schoolFit.sorted, avg) / schoolFit.sorted.length)) };
+  }
+  function meter(closerPct, extra) {
+    const b = band(closerPct);
+    return h("span", { class: "meter m" + b[1], role: "img", "aria-label": b[2] }, h("span", { class: "seg", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")), h("span", { text: b[2] + (extra || "") }));
+  }
 
   /* ---------- side-by-side comparison of a school with one of its peers ---------- */
   const E10 = (v) => Math.round(Math.exp(v) / 10) * 10, E100 = (v) => Math.round(Math.exp(v) / 100) * 100;
@@ -532,8 +576,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
 
   function renderCompare(a, b) {
     const sd = spreads(a.sp), k = a.pr.indexOf(b.i), dist = a.pd[k];
-    if (!distSorted) distSorted = S.flatMap((x) => x.pd).sort(d3.ascending);
-    const closer = dist == null ? null : Math.round(100 * (1 - d3.bisectLeft(distSorted, dist) / distSorted.length));
+    const closer = dist == null ? null : pairCloser(dist);
     const rows = MEASURES.map((m, j) => {
       const va = a.f[j], vb = b.f[j], dz = va == null || vb == null || !sd[j] ? null : Math.abs(va - vb) / sd[j];
       return { m, j, va, vb, dz, lv: level(dz) };
@@ -557,10 +600,11 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     close.addEventListener("click", () => { st.cmp = null; renderDetail(); updateMap(); });
     nav.append(prev, h("span", { class: "cmpcount", text: "Peer " + (k + 1) + " of " + a.pr.length }), next, close);
     wrap.append(h("h2", { text: "Is " + b.n + " a good match?" }), nav);
+    if (closer != null) wrap.append(h("div", { class: "fitbox" }, meter(closer), h("span", { class: "note", text: "Overall distance " + d3.format(".2f")(dist) + " (lower is more alike). Closer than " + closer + "% of all school and peer pairs in the county." })));
     wrap.append(h("div", { class: "sub", text: b.d + " \u00b7 " + b.c + " \u00b7 Grades " + b.sp + (b.ch ? " \u00b7 Charter" : "") + " \u00b7 " + d3.format(",")(b.en) + " students" }));
 
     const best = groups[0], worst = groups[groups.length - 1];
-    let txt = "It is peer " + (k + 1) + " of " + a.pr.length + " by similarity" + (closer != null ? ", closer than " + closer + "% of all school and peer pairs in the county" : "") + ". " +
+    let txt = "It is peer " + (k + 1) + " of " + a.pr.length + " by similarity. " +
       "Across the 16 measures used for matching, the two are close on " + n.close + ", somewhat different on " + n.some + " and far apart on " + n.far + ". " +
       "They are most alike on " + best.g.toLowerCase() + " and least alike on " + worst.g.toLowerCase() + ".";
     wrap.append(h("p", { class: "note", text: txt }));
@@ -584,7 +628,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     tb.append(h("tr", { class: "out" }, h("td", { text: "Chronic absence (the outcome)" }), h("td", { class: "n", text: pct(a.r) }), h("td", { class: "n", text: pct(b.r) }),
       h("td", {}, h("span", { class: "lvtxt", text: a.r == null || b.r == null ? "n/a" : pts(b.r - a.r) + " pts" }))));
     const tbl = h("table", { class: "cmptbl" },
-      h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", text: "This school" }), h("th", { scope: "col", class: "n", text: "Peer" }), h("th", { scope: "col", text: "How different" }))), tb);
+      h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", title: a.n }, h("small", { text: "This school" }), h("span", { text: a.n })), h("th", { scope: "col", class: "n", title: b.n }, h("small", { text: "Peer" }), h("span", { text: b.n })), h("th", { scope: "col", text: "How different" }))), tb);
     wrap.append(h("div", { class: "cmpscroll" }, tbl));
     wrap.append(h("p", { class: "note", text: "\"How different\" compares the gap with the normal spread of that measure among schools serving grades " + a.sp + ": under half a spread is close, half to one is some difference, and more than one is far apart. Spending, enrollment and income are compared on a log scale, as they are for matching." }));
     const go = h("button", { class: "btn", type: "button", text: "Make " + b.n + " the main school" });
@@ -616,6 +660,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   /* ---------- selection and rendering ---------- */
   function select(i) {
     st.sel = i; st.cmp = null;
+    document.querySelector(".main").classList.toggle("sel", i != null);
     renderDetail(); updateMap(); renderAll(true);
     fitTo(shownSchools(true));
     if (i != null) { const row = document.querySelector('#tbl tr[data-i="' + i + '"]'); if (row) { const w = document.querySelector(".tablewrap"); w.scrollTop = Math.max(0, row.offsetTop - w.clientHeight / 2); } }
@@ -635,8 +680,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   }
 
   function resetFilters() {
-    ["f-search", "f-span", "f-district", "f-charter"].forEach((id) => { $(id).value = ""; });
-    $("f-show").value = "all";
+    ["f-search", "f-span", "f-district"].forEach((id) => { $(id).value = ""; });
     filtersChanged();
   }
 
@@ -650,7 +694,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     $("f-span").replaceChildren(new Option("All grade spans", ""), ...spans.map(([k, n]) => new Option(k + " (" + n + ")", k)));
     const dists = d3.rollups(S, (v) => v.length, (s) => s.d).sort((a, b) => a[0].localeCompare(b[0]));
     $("f-district").replaceChildren(new Option("All districts", ""), ...dists.map(([k, n]) => new Option(k + " (" + n + ")", k)));
-    ["f-search", "f-span", "f-district", "f-charter", "f-show"].forEach((id) => $(id).addEventListener("input", filtersChanged));
+    ["f-search", "f-span", "f-district"].forEach((id) => $(id).addEventListener("input", filtersChanged));
     $("f-autozoom").addEventListener("input", () => { if ($("f-autozoom").checked) fitTo(shownSchools(false)); });
     $("reset").addEventListener("click", resetFilters);
     document.querySelectorAll("#tbl th").forEach((th) => th.addEventListener("click", () => {
@@ -671,7 +715,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       catch (e) { $("copy").textContent = "Copy was blocked here"; }
       setTimeout(() => { $("copy").textContent = "Copy list as text"; }, 2200);
     });
-    let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { drawMap(); renderAll(); }, 120); }).observe($("map"));
+    let rt; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { drawMap(); renderAll(); fitTo(shownSchools(st.sel != null)); }, 160); }).observe($("map"));
     drawMap(); renderAll();
   }
 
