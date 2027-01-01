@@ -76,6 +76,8 @@ button { font: inherit; cursor: pointer; }
 .link { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; vector-effect: non-scaling-stroke; pointer-events: none; }
 .maptools { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
 .maptools button { width: 32px; height: 32px; padding: 0; font-size: 18px; line-height: 1; }
+.lgspan { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.lgspan i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid #7f8b9b; margin-right: 5px; vertical-align: -1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .ramp { display: flex; align-items: center; gap: 8px; }
 .ramp i { display: block; width: 140px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--better), var(--neutral), var(--behind)); }
@@ -181,7 +183,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   <section class="card filters" aria-label="Filters">
     <div class="field"><label for="f-outcome">Outcome</label><select id="f-outcome"><option value="abs">Chronic absence</option><option value="susp">Suspension</option><option value="ela">English language arts (CAASPP)</option><option value="math">Mathematics (CAASPP)</option></select></div>
     <div class="field"><label for="f-search">Find a school, district or city</label><input id="f-search" type="search" placeholder="e.g. Oxford, Santa Ana"></div>
-    <div class="field"><label for="f-span">Grades served</label><select id="f-span"></select></div>
+    <div class="field"><label for="f-span">Grade level</label><select id="f-span"></select></div>
     <div class="field"><label for="f-district">District</label><select id="f-district"></select></div>
     <div class="field"><button class="btn" id="reset" type="button">Reset filters</button></div>
   </section>
@@ -196,7 +198,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <div class="tip" id="tip" hidden></div>
       <div class="legend">
         <div class="ramp" id="lg-ramp" hidden><span id="lg-lo"></span><i></i><span id="lg-hi"></span></div>
-        <span id="lg-plain"></span>
+        <span id="lg-plain" class="lgspan"></span>
         <span>Dot size: enrollment</span>
       </div>
     </section>
@@ -263,6 +265,23 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   const $ = (id) => document.getElementById(id);
   const svg = d3.select("#map");
   let DATA = null, S = [], TAU = 3.9, FDR = 0.1;
+  /* Grade level buckets (the page used to list every grade span, 17 in all) */
+  const BUCKETS = [
+    ["Elementary", "Grades up to 6, such as K-5 or K-6", "#2a9d8f"],
+    ["Middle", "Starting in grade 5 or later and ending by grade 8, such as 6-8", "#E7B678"],
+    ["High", "Starting in grade 8 or later and ending in grade 12, such as 9-12", "#7a5195"],
+    ["Combined", "Serve more than one level, such as K-8 or 7-12", "#5f6b7a"],
+  ];
+  function bucketOf(sp) {
+    const m = /^(K|\d+)-(\d+)$/.exec(sp || "");
+    if (!m) return "Combined";
+    const a = m[1] === "K" ? 0 : +m[1], z = +m[2];
+    if (z <= 6) return "Elementary";
+    if (a >= 5 && z <= 8) return "Middle";
+    if (a >= 8 && z >= 9) return "High";
+    return "Combined";
+  }
+  const bucketColor = (b) => (BUCKETS.find((x) => x[0] === b) || [0, 0, "#a3afbe"])[2];
   const OUTCOMES = {
     abs: { name: "Chronic absence", lc: "chronic absence", axisMin: 10, scale: 12, diff: 15, hb: false,
       good: "a clearly lower chronic absence rate", bad: "a clearly higher one", bet: "a lower chronic absence rate", wor: "Higher",
@@ -330,7 +349,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const q = $("f-search").value.trim().toLowerCase();
     const span = $("f-span").value, dist = $("f-district").value;
     return S.filter((s) => {
-      if (span && s.sp !== span) return false;
+      if (span && s.bk !== span) return false;
       if (dist && s.d !== dist) return false;
       if (q && !(s.n + " " + s.d + " " + s.c).toLowerCase().includes(q)) return false;
       return true;
@@ -400,14 +419,16 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const keep = new Set(filtered().map((s) => s.i));
     const peers = new Set(st.sel != null ? S[st.sel].pr : []);
     dots.attr("r", radius)
-      .attr("fill", (s) => (st.sel == null ? cssVar("--dot-grey") : colorFor(OC.hb && diffFromSel(s) != null ? -diffFromSel(s) : diffFromSel(s), OC.diff)))
+      .attr("fill", (s) => (st.sel == null ? bucketColor(s.bk) : colorFor(OC.hb && diffFromSel(s) != null ? -diffFromSel(s) : diffFromSel(s), OC.diff)))
       .attr("display", (s) => (st.sel != null ? (s.i === st.sel || peers.has(s.i) ? null : "none") : (keep.has(s.i) ? null : "none")))
       .attr("opacity", (s) => (st.sel != null ? 1 : 0.8))
       .attr("class", (s) => "school" + (st.sel == null ? " plain" : "") + (s.i === st.sel ? " sel" : s.i === st.cmp ? " cmp" : peers.has(s.i) ? " peer" : ""));
     dots.filter((s) => s.i === st.sel || peers.has(s.i)).raise();
     const on = st.sel != null;
     $("lg-ramp").hidden = !on; $("lg-plain").hidden = on;
-    $("lg-plain").textContent = "Select a school to color its peers by how they compare with it on " + OC.lc;
+    $("lg-plain").replaceChildren(
+      ...BUCKETS.map(([k, tip, c]) => h("span", { title: tip }, h("i", { style: "background:" + c }), k)),
+      h("span", { text: "Select a school to color its peers by how they compare with it on " + OC.lc }));
     if (on) {
       $("lg-lo").textContent = "Peer has " + OC.bet + " than " + S[st.sel].n;
       $("lg-hi").textContent = OC.wor;
@@ -762,7 +783,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   }
 
   function init() {
-    S = DATA.schools.map((s, i) => Object.assign(s, { i }));
+    S = DATA.schools.map((s, i) => Object.assign(s, { i, bk: bucketOf(s.sp) }));
     FDR = DATA.meta.fdr;
     S.forEach((s) => { s._o = { abs: [s.r, s.e, s.g, s.q, s.fl], susp: s.su, ela: s.el, math: s.ma }; });
     document.querySelectorAll(".yr").forEach((e) => { e.textContent = DATA.meta.year; });
@@ -774,8 +795,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       renderAll();
       fitTo(shownSchools(st.sel != null));
     });
-    const spans = d3.rollups(S, (v) => v.length, (s) => s.sp).sort((a, b) => b[1] - a[1]);
-    $("f-span").replaceChildren(new Option("All grade spans", ""), ...spans.map(([k, n]) => new Option(k + " (" + n + ")", k)));
+    $("f-span").replaceChildren(new Option("All grade levels", ""), ...BUCKETS.map(([k, tip]) => {
+      const o = new Option(k + " (" + S.filter((s) => s.bk === k).length + ")", k); o.title = tip; return o; }));
     const dists = d3.rollups(S, (v) => v.length, (s) => s.d).sort((a, b) => a[0].localeCompare(b[0]));
     $("f-district").replaceChildren(new Option("All districts", ""), ...dists.map(([k, n]) => new Option(k + " (" + n + ")", k)));
     ["f-search", "f-span", "f-district"].forEach((id) => $(id).addEventListener("input", filtersChanged));
