@@ -143,6 +143,11 @@ table { border-collapse: collapse; width: 100%; }
 .cmptbl thead th small { display: block; font-weight: 400; font-size: 11px; opacity: .85; }
 .cmptbl tr.grp th { background: var(--panel2); color: var(--blue); font-weight: 700; font-size: 12px; }
 .cmptbl tr.out td { font-weight: 700; }
+.sqs { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 7px; }
+.sqs i { display: block; width: 9px; height: 9px; border-radius: 2px; background: var(--panel2); border: 1px solid var(--line); box-sizing: border-box; }
+.sqs i.on { border-color: transparent; }
+.sqs i.on.lv-close { background: #8fa0b5; } .sqs i.on.lv-some { background: var(--gold); } .sqs i.on.lv-far { background: var(--orange); }
+.cmptbl td:last-child { white-space: nowrap; }
 .dbar { display: inline-block; width: 54px; height: 8px; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; vertical-align: middle; overflow: hidden; margin-right: 6px; }
 .dbar i { display: block; height: 100%; }
 .lv-close { background: #8fa0b5; } .lv-some { background: var(--gold); } .lv-far { background: var(--orange); } .lv-na { background: transparent; }
@@ -715,9 +720,10 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     let lastG = null;
     rows.forEach((r) => {
       if (r.m[0] !== lastG) { lastG = r.m[0]; tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: lastG }))); }
-      const w = r.dz == null ? 0 : Math.min(r.dz, 60) / 60 * 100;
+      // five squares: 1 = close, 2-3 = some difference, 4-5 = far apart
+      const nsq = r.dz == null ? 0 : r.dz < 15 ? 1 : r.dz < 22.5 ? 2 : r.dz < 30 ? 3 : r.dz < 45 ? 4 : 5;
       tb.append(h("tr", {}, h("td", { text: r.m[1] }), h("td", { class: "n", text: show(r, r.va) }), h("td", { class: "n", text: show(r, r.vb) }),
-        h("td", {}, h("span", { class: "dbar" }, h("i", { class: "lv-" + r.lv, style: "width:" + w + "%" })), h("span", { class: "lvtxt", text: LEVEL_TEXT[r.lv] }))));
+        h("td", {}, h("span", { class: "sqs", "aria-hidden": "true" }, ...[0, 1, 2, 3, 4].map((q) => h("i", { class: q < nsq ? "on lv-" + r.lv : "" }))), h("span", { class: "lvtxt", text: LEVEL_TEXT[r.lv] }))));
     });
     tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: "Not used for matching, shown for context" })));
     CONTEXT_ONLY.forEach(([label, q]) => {
@@ -728,7 +734,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const tbl = h("table", { class: "cmptbl" },
       h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", text: "This school" }), h("th", { scope: "col", class: "n", text: "Peer" }), h("th", { scope: "col", text: "How different" }))), tb);
     wrap.append(h("div", { class: "cmpscroll" }, tbl));
-    wrap.append(h("p", { class: "note", text: "\"How different\" compares where each school ranks among schools serving grades " + a.sp + " on that measure, not the raw gap, because a few extreme schools stretch the usual spread and hide real differences. Schools whose ranks are within " + CLOSE_PTS + " percentile points are close, " + CLOSE_PTS + " to " + FAR_PTS + " is some difference, and " + FAR_PTS + " or more is far apart. Spending, enrollment and income are compared on a log scale, as they are for matching." }));
+    wrap.append(h("p", { class: "note", text: "\"How different\" compares where each school ranks among schools serving grades " + a.sp + " on that measure, not the raw gap, because a few extreme schools stretch the usual spread and hide real differences. Each measure shows five squares: the more are filled, the further apart the two schools rank. Schools whose ranks are within " + CLOSE_PTS + " percentile points are close, " + CLOSE_PTS + " to " + FAR_PTS + " is some difference, and " + FAR_PTS + " or more is far apart. Spending, enrollment and income are compared on a log scale, as they are for matching." }));
     const go = h("button", { class: "btn", type: "button", text: "Make " + b.n + " the main school" });
     go.addEventListener("click", () => select(b.i));
     wrap.append(go);
