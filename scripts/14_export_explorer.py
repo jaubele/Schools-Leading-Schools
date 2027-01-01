@@ -36,6 +36,8 @@ def main() -> None:
                          n_col="cumulative_enrollment")
     ge = pd.read_parquet(P / "gaps_ela.parquet").set_index("cds")
     _, tau_e = test_gaps(ge.reset_index(), peers, outcome="ela_met_rate", n_col="tested")
+    gm = pd.read_parquet(P / "gaps_math.parquet").set_index("cds")
+    _, tau_m = test_gaps(gm.reset_index(), peers, outcome="math_met_rate", n_col="tested")
 
     d = g.reset_index(drop=True)
     for extra in (spine, enr, fin, stf, acs, mat):
@@ -63,6 +65,7 @@ def main() -> None:
 
     susp = outcome_fields(gs, "suspension_rate", 2)
     ela = outcome_fields(ge, "ela_met_rate", 1)
+    math = outcome_fields(gm, "math_met_rate", 1)
 
     rows = []
     for i, r in d.iterrows():
@@ -83,10 +86,10 @@ def main() -> None:
             "f": [None if pd.isna(r["m_" + c]) else round(float(r["m_" + c]), 3) for c in FEATURES],
             "x": [None if pd.isna(r["m_" + c]) else round(float(r["m_" + c]), 1) for c in DESCRIPTIVE],
             "ni": int(r["n_imputed"]),
-            "su": susp(r["cds"]), "el": ela(r["cds"]),
+            "su": susp(r["cds"]), "el": ela(r["cds"]), "ma": math(r["cds"]),
         })
     OUT.mkdir(parents=True, exist_ok=True)
-    meta = {"tau": round(tau_pp, 2), "tau_s": round(tau_s, 2), "tau_e": round(tau_e, 2), "fdr": FDR, "year": config.TARGET_YEAR}
+    meta = {"tau": round(tau_pp, 2), "tau_s": round(tau_s, 2), "tau_e": round(tau_e, 2), "tau_m": round(tau_m, 2), "fdr": FDR, "year": config.TARGET_YEAR}
     (OUT / "schools.json").write_text(json.dumps({"meta": meta, "schools": rows},
                                                  separators=(",", ":")))
 

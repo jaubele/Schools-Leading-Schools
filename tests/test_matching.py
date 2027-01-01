@@ -212,9 +212,23 @@ def test_caaspp_loader_keeps_all_students_ela_school_rows():
         "school": ["A", "A", "A", "B", "D"], "type_id": ["7", "7", "7", "7", "5"],
         "test_id": ["1", "2", "1", "1", "1"], "group_id": ["1", "1", "31", "1", "1"],
         "grade": ["13"] * 5, "tested": ["200", "200", "100", "40", "900"],
-        "met_count": ["100", "90", "30", "*", "400"], "ela_met_rate": ["50.00", "45.00", "30.00", "*", "44.4"],
+        "met_count": ["100", "90", "30", "*", "400"], "met_rate": ["50.00", "45.00", "30.00", "*", "44.4"],
     })
     out = caaspp.clean(raw)
     assert list(out["school"]) == ["A", "B"]                 # school rows, ELA, all students, all grades
     assert out.set_index("school")["ela_suppressed"].to_dict() == {"A": False, "B": True}
     assert out.loc[out["school"] == "A", "ela_met_rate"].iloc[0] == 50.0
+
+
+def test_caaspp_loader_selects_math_with_prefix():
+    import pandas as pd
+    from slschools.acquire import caaspp
+    raw = pd.DataFrame({
+        "county_code": ["30"] * 2, "district_code": ["10017"] * 2, "district": ["D"] * 2,
+        "school_code": ["0000001"] * 2, "school": ["A"] * 2, "type_id": ["7"] * 2,
+        "test_id": ["1", "2"], "group_id": ["1"] * 2, "grade": ["13"] * 2, "tested": ["200"] * 2,
+        "met_count": ["100", "60"], "met_rate": ["50.00", "30.00"],
+    }).rename(columns={"met_rate": "ela_met_rate"})
+    raw = raw.rename(columns={"ela_met_rate": "met_rate"})
+    out = caaspp.clean(raw, test_id=caaspp.MATH, prefix="math")
+    assert out["math_met_rate"].iloc[0] == 30.0 and "math_suppressed" in out

@@ -1,4 +1,5 @@
-"""Step 2c: download -> clean -> save the CAASPP ELA outcome table (percent meeting or exceeding standard).
+"""Step 2c: download -> clean -> save the CAASPP ELA and math outcome tables (percent meeting or
+exceeding standard). Both come from the same county file.
 
 Run from the repo root:   python scripts/02c_caaspp_ela.py
 """
@@ -9,11 +10,14 @@ from slschools.acquire.download import download
 
 
 def main() -> None:
-    df = caaspp.build(download("caaspp_ela", suffix=".zip"))
+    path = download("caaspp_ela", suffix=".zip")
     config.INTERIM.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(config.INTERIM / "caaspp_ela.parquet", index=False)
-    print(f"Saved {len(df)} schools; suppressed or missing: {int(df['ela_suppressed'].sum())}")
-    print(df["ela_met_rate"].describe().round(1).to_string())
+    for test_id, prefix in ((caaspp.ELA, "ela"), (caaspp.MATH, "math")):
+        df = caaspp.build(path, test_id, prefix)
+        df.to_parquet(config.INTERIM / f"caaspp_{prefix}.parquet", index=False)
+        print(f"{prefix}: saved {len(df)} schools; suppressed or missing: "
+              f"{int(df[prefix + '_suppressed'].sum())}")
+        print(df[prefix + "_met_rate"].describe().round(1).to_string())
 
 
 if __name__ == "__main__":

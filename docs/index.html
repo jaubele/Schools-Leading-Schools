@@ -179,7 +179,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   </header>
 
   <section class="card filters" aria-label="Filters">
-    <div class="field"><label for="f-outcome">Outcome</label><select id="f-outcome"><option value="abs">Chronic absence</option><option value="susp">Suspension</option><option value="ela">English language arts (CAASPP)</option></select></div>
+    <div class="field"><label for="f-outcome">Outcome</label><select id="f-outcome"><option value="abs">Chronic absence</option><option value="susp">Suspension</option><option value="ela">English language arts (CAASPP)</option><option value="math">Mathematics (CAASPP)</option></select></div>
     <div class="field"><label for="f-search">Find a school, district or city</label><input id="f-search" type="search" placeholder="e.g. Oxford, Santa Ana"></div>
     <div class="field"><label for="f-span">Grades served</label><select id="f-span"></select></div>
     <div class="field"><label for="f-district">District</label><select id="f-district"></select></div>
@@ -234,7 +234,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <h3>What counts as a clear gap</h3>
       <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
       <h3>Three ways of measuring distance, compared</h3>
-      <p>We tested three ways of deciding how alike two schools are. Outcomes (chronic absence, suspension, English language arts) are never used to pick peers. They are used only afterward, to check how well each set of peers predicts each school's actual rate. The comparison below was run on chronic absence. With the same peers, suspension rates match at 0.73, and the peers' average predicts them about 21% better than the average of all schools with the same grade span (chronic absence: 43%). For English language arts the match is 0.83 and the improvement 68%.</p>
+      <p>We tested three ways of deciding how alike two schools are. Outcomes (chronic absence, suspension, English language arts, mathematics) are never used to pick peers. They are used only afterward, to check how well each set of peers predicts each school's actual rate. The comparison below was run on chronic absence. With the same peers, suspension rates match at 0.73, and the peers' average predicts them about 21% better than the average of all schools with the same grade span (chronic absence: 43%). For English language arts the match is 0.83 and for mathematics 0.84.</p>
       <ul>
         <li><b>Weighted straight-line distance (used on this page).</b> Each measure is put on a common scale, the three groups count equally, and the distance is the ordinary straight-line distance across all 16 measures. For chronic absence, peers' averages match actual rates at 0.71 (1.0 would be perfect), with an average miss of 3.3 points.</li>
         <li><b>Mahalanobis distance (all measures together).</b> A widely used method that adjusts for measures that move together, such as income and education. Here it matched at 0.63, with an average miss of 3.7 points, which is clearly less accurate. It gives neighborhood measures about half the weight, and it gives small differences the same say as large, shared patterns, including differences that may be noise.</li>
@@ -248,7 +248,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
         <li><span id="nopeer-n">18</span> schools have no peers because too few comparable schools serve their grade span. Schools new in 2025-26, virtual and independent-study schools, preschool and special-education-only programs are not included.</li>
         <li>Per-pupil spending is for 2024-25 and comes from the state's Every Student Succeeds Act school spending report. Other measures are 2025-26 state files, the U.S. Census Bureau's 2020-2024 American Community Survey and the Centers for Disease Control and Prevention's PLACES health estimates. Neighborhood figures belong to the census tract around the school, not to its students.</li>
         <li>Only the all-students group is shown. Results for student groups are not in this version.</li>
-        <li>English language arts results come from the 2025-26 Smarter Balanced test, which covers grades 3 to 8 and 11, so schools serving only earlier grades have no result. Each result combines the grades a school serves, and its peers serve the same grades. The result is the share meeting standard, so a positive gap means a school is ahead of its peers, the opposite direction from absence and suspension.</li>
+        <li>English language arts and mathematics results come from the 2025-26 Smarter Balanced test, which covers grades 3 to 8 and 11, so schools serving only earlier grades have no result. Each result combines the grades a school serves, and its peers serve the same grades. The result is the share meeting standard, so a positive gap means a school is ahead of its peers, the opposite direction from absence and suspension. Math has no schools marked for review.</li>
         <li>Suspension rates are low and skewed: the median school suspends under 1% of students, and about one in five schools suspended no one. Small differences in points can be large in relative terms, and the statistical test treats rates as roughly normal, which is less accurate near zero. Read suspension gaps as a starting point for a conversation.</li>
       </ul>
     </details>
@@ -272,6 +272,10 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       good: "a clearly lower suspension rate", bad: "a clearly higher one", bet: "a lower suspension rate", wor: "Higher",
       def: "Suspension rate is the share of students suspended at least once, for all students in ",
       tail: ". Lower is better." },
+    math: { name: "Math met standard", lc: "mathematics results", axisMin: 100, scale: 25, diff: 35, hb: true,
+      good: "clearly higher mathematics results", bad: "clearly lower ones", bet: "higher math results", wor: "Lower",
+      def: "Math met standard is the share of tested students who met or exceeded the grade-level standard on the California Assessment of Student Performance and Progress (CAASPP) Smarter Balanced mathematics test, all grades tested, for all students in ",
+      tail: ". Higher is better. Schools serving only transitional kindergarten through grade 2 are not tested." },
     ela: { name: "ELA met standard", lc: "English language arts (ELA) results", axisMin: 100, scale: 25, diff: 35, hb: true,
       good: "clearly higher English language arts (ELA) results", bad: "clearly lower ones", bet: "higher ELA results", wor: "Lower",
       def: "ELA met standard is the share of tested students who met or exceeded the grade-level standard on the California Assessment of Student Performance and Progress (CAASPP) Smarter Balanced English language arts test, all grades tested, for all students in ",
@@ -280,7 +284,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   let OC = OUTCOMES.abs, OCK = "abs";
   function applyOutcome(k) {
     OCK = k; OC = OUTCOMES[k];
-    TAU = { abs: DATA.meta.tau, susp: DATA.meta.tau_s, ela: DATA.meta.tau_e }[k];
+    TAU = { abs: DATA.meta.tau, susp: DATA.meta.tau_s, ela: DATA.meta.tau_e, math: DATA.meta.tau_m }[k];
     S.forEach((s) => {
       const o = s._o[k];
       s.r = o ? o[0] : null; s.e = o ? o[1] : null; s.g = o ? o[2] : null; s.q = o ? o[3] : null; s.fl = o ? o[4] : 0;
@@ -680,7 +684,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       "Across the 16 measures used for matching, the two are close on " + n.close + ", somewhat different on " + n.some + " and far apart on " + n.far + ". " +
       "They are most alike on " + best.g.toLowerCase() + " and least alike on " + worst.g.toLowerCase() + ".";
     wrap.append(h("p", { class: "note", text: txt }));
-    if (top.length) wrap.append(h("p", { class: "note", text: "Biggest differences: " + top.map((r) => r.m[1].toLowerCase() + " (" + show(r, r.va) + ", " + ordinal(r.pa) + " percentile, vs " + show(r, r.vb) + ", " + ordinal(r.pb) + ")").join("; ") + "." }));
+    if (top.length) wrap.append(h("p", { class: "note", text: "Biggest differences: " + top.map((r) => r.m[1].toLowerCase() + " (" + show(r, r.va) + " vs " + show(r, r.vb) + ")").join("; ") + "." }));
     if (a.ni || b.ni) wrap.append(h("p", { class: "note", text: "Some values were missing and filled in with the typical value for the grade span: " + (a.ni ? a.n + " (" + a.ni + ")" : "") + (a.ni && b.ni ? ", " : "") + (b.ni ? b.n + " (" + b.ni + ")" : "") + "." }));
 
     const tb = h("tbody");
@@ -691,7 +695,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     rows.forEach((r) => {
       if (r.m[0] !== lastG) { lastG = r.m[0]; tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: lastG }))); }
       const w = r.dz == null ? 0 : Math.min(r.dz, 60) / 60 * 100;
-      tb.append(h("tr", {}, h("td", { text: r.m[1] }), h("td", { class: "n" }, show(r, r.va), r.pa == null ? null : h("small", { class: "pr", text: " " + ordinal(r.pa) })), h("td", { class: "n" }, show(r, r.vb), r.pb == null ? null : h("small", { class: "pr", text: " " + ordinal(r.pb) })),
+      tb.append(h("tr", {}, h("td", { text: r.m[1] }), h("td", { class: "n", text: show(r, r.va) }), h("td", { class: "n", text: show(r, r.vb) }),
         h("td", {}, h("span", { class: "dbar" }, h("i", { class: "lv-" + r.lv, style: "width:" + w + "%" })), h("span", { class: "lvtxt", text: LEVEL_TEXT[r.lv] }))));
     });
     tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: "Not used for matching, shown for context" })));
@@ -703,7 +707,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const tbl = h("table", { class: "cmptbl" },
       h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", text: "This school" }), h("th", { scope: "col", class: "n", text: "Peer" }), h("th", { scope: "col", text: "How different" }))), tb);
     wrap.append(h("div", { class: "cmpscroll" }, tbl));
-    wrap.append(h("p", { class: "note", text: "The small gray number beside each value is its percentile among schools serving grades " + a.sp + " (50th is the middle; 90th means higher than 90% of them). \"How different\" is the gap between the two percentiles: under " + CLOSE_PTS + " points is close, " + CLOSE_PTS + " to " + FAR_PTS + " is some difference, and " + FAR_PTS + " or more is far apart. Ranks are used because a few extreme schools stretch the usual spread and hide real gaps." }));
+    wrap.append(h("p", { class: "note", text: "\"How different\" compares where each school ranks among schools serving grades " + a.sp + " on that measure, not the raw gap, because a few extreme schools stretch the usual spread and hide real differences. Schools whose ranks are within " + CLOSE_PTS + " percentile points are close, " + CLOSE_PTS + " to " + FAR_PTS + " is some difference, and " + FAR_PTS + " or more is far apart. Spending, enrollment and income are compared on a log scale, as they are for matching." }));
     const go = h("button", { class: "btn", type: "button", text: "Make " + b.n + " the main school" });
     go.addEventListener("click", () => select(b.i));
     wrap.append(go);
@@ -760,7 +764,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function init() {
     S = DATA.schools.map((s, i) => Object.assign(s, { i }));
     FDR = DATA.meta.fdr;
-    S.forEach((s) => { s._o = { abs: [s.r, s.e, s.g, s.q, s.fl], susp: s.su, ela: s.el }; });
+    S.forEach((s) => { s._o = { abs: [s.r, s.e, s.g, s.q, s.fl], susp: s.su, ela: s.el, math: s.ma }; });
     document.querySelectorAll(".yr").forEach((e) => { e.textContent = DATA.meta.year; });
     $("nopeer-n").textContent = S.filter((s) => s.pr.length === 0).length;
     applyOutcome("abs");
