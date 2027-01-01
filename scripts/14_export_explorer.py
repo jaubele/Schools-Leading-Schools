@@ -12,6 +12,7 @@ import pandas as pd
 
 from slschools import config
 from slschools.analysis.significance import FDR, test_gaps
+from slschools.features.context_matrix import DESCRIPTIVE, FEATURES
 
 OUT = config.PROCESSED / "explorer"
 
@@ -27,15 +28,20 @@ def main() -> None:
         ["cds", "teacher_count", "teacher_avg_years", "pct_inexperienced_teachers"]]
     acs = pd.read_parquet(I / "acs_school.parquet")[["cds", "acs_median_income"]]
 
+    mat = pd.read_parquet(P / "context_matrix.parquet")[["cds", "n_imputed"] + FEATURES + DESCRIPTIVE]
+    mat = mat.rename(columns={c: "m_" + c for c in FEATURES + DESCRIPTIVE})
     _, tau_pp = test_gaps(g, peers)           # typical peer-to-peer spread, in points
 
     d = g.reset_index(drop=True)
-    for extra in (spine, enr, fin, stf, acs):
+    for extra in (spine, enr, fin, stf, acs, mat):
         d = d.merge(extra, on="cds", how="left")
     d["spt"] = d["eligible_enrollment"] / d["teacher_count"]
     idx = {c: i for i, c in enumerate(d["cds"])}
-    plist = (peers.sort_values(["cds", "rank"]).groupby("cds")["peer_cds"]
-             .apply(lambda s: [idx[c] for c in s if c in idx]))
+    plist, dlist = {}, {}
+    for c, grp in peers.sort_values(["cds", "rank"]).groupby("cds"):
+        keep = grp[grp["peer_cds"].isin(idx)]
+        plist[c] = [idx[x] for x in keep["peer_cds"]]
+        dlist[c] = [round(float(x), 3) for x in keep["distance"]]
 
     def num(v, nd=1):
         return None if pd.isna(v) else round(float(v), nd)
@@ -53,7 +59,12 @@ def main() -> None:
             "inc": None if pd.isna(r["acs_median_income"]) else int(round(r["acs_median_income"], -2)),
             "spt": num(r["spt"]), "yrs": num(r["teacher_avg_years"]),
             "inx": num(r["pct_inexperienced_teachers"]),
-            "pr": plist.get(r["cds"], []),
+            "pr": plist.get(r["cds"], []), "pd": dlist.get(r["cds"], []),
+            # the 16 matching measures (log scale kept for spending, enrollment, income), then
+            # 4 descriptive measures that are NOT used for matching
+            "f": [None if pd.isna(r["m_" + c]) else round(float(r["m_" + c]), 3) for c in FEATURES],
+            "x": [None if pd.isna(r["m_" + c]) else round(float(r["m_" + c]), 1) for c in DESCRIPTIVE],
+            "ni": int(r["n_imputed"]),
         })
     OUT.mkdir(parents=True, exist_ok=True)
     meta = {"tau": round(tau_pp, 2), "fdr": FDR, "year": config.TARGET_YEAR}
