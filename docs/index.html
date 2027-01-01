@@ -612,6 +612,9 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     if (a.ni || b.ni) wrap.append(h("p", { class: "note", text: "Some values were missing and filled in with the typical value for the grade span: " + (a.ni ? a.n + " (" + a.ni + ")" : "") + (a.ni && b.ni ? ", " : "") + (b.ni ? b.n + " (" + b.ni + ")" : "") + "." }));
 
     const tb = h("tbody");
+    tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: "Outcome" })));
+    tb.append(h("tr", { class: "out" }, h("td", { text: "Chronic absence" }), h("td", { class: "n", text: pct(a.r) }), h("td", { class: "n", text: pct(b.r) }),
+      h("td", {}, h("span", { class: "lvtxt", text: a.r == null || b.r == null ? "n/a" : pts(b.r - a.r) + " pts" }))));
     let lastG = null;
     rows.forEach((r) => {
       if (r.m[0] !== lastG) { lastG = r.m[0]; tb.append(h("tr", { class: "grp" }, h("th", { colspan: "4", scope: "colgroup", text: lastG }))); }
@@ -625,10 +628,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       tb.append(h("tr", {}, h("td", { text: label }), h("td", { class: "n", text: pct(va) }), h("td", { class: "n", text: pct(vb) }),
         h("td", {}, h("span", { class: "lvtxt", text: d == null ? "n/a" : pts(d) + " pts" }))));
     });
-    tb.append(h("tr", { class: "out" }, h("td", { text: "Chronic absence (the outcome)" }), h("td", { class: "n", text: pct(a.r) }), h("td", { class: "n", text: pct(b.r) }),
-      h("td", {}, h("span", { class: "lvtxt", text: a.r == null || b.r == null ? "n/a" : pts(b.r - a.r) + " pts" }))));
     const tbl = h("table", { class: "cmptbl" },
-      h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", title: a.n }, h("small", { text: "This school" }), h("span", { text: a.n })), h("th", { scope: "col", class: "n", title: b.n }, h("small", { text: "Peer" }), h("span", { text: b.n })), h("th", { scope: "col", text: "How different" }))), tb);
+      h("thead", {}, h("tr", {}, h("th", { scope: "col", text: "Measure" }), h("th", { scope: "col", class: "n", text: "This school" }), h("th", { scope: "col", class: "n", text: "Peer" }), h("th", { scope: "col", text: "How different" }))), tb);
     wrap.append(h("div", { class: "cmpscroll" }, tbl));
     wrap.append(h("p", { class: "note", text: "\"How different\" compares the gap with the normal spread of that measure among schools serving grades " + a.sp + ": under half a spread is close, half to one is some difference, and more than one is far apart. Spending, enrollment and income are compared on a log scale, as they are for matching." }));
     const go = h("button", { class: "btn", type: "button", text: "Make " + b.n + " the main school" });
