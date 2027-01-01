@@ -145,3 +145,22 @@ def test_district_schools_never_get_charter_peers():
     # charters are still compared (with all schools in their span, charters included)
     assert peers["cds"].map(is_charter).any()
     assert (peers["cds"] != peers["peer_cds"]).all()
+
+
+def test_mahalanobis_whitens_correlated_features_and_keeps_rules():
+    m = matrix(n_per=30)
+    rng = np.random.default_rng(3)
+    base = rng.normal(size=len(m))
+    for f in cm.FEATURES[:4]:                    # four nearly identical measures
+        m[f] = base + rng.normal(scale=0.1, size=len(m))
+    raw = np.corrcoef(cl.scale_within_level(m, cm.FEATURES).fillna(0).to_numpy().T)
+    assert raw[0, 1] > 0.95                                   # the four are near-duplicates
+    W = cl.mahalanobis_scaled(m)
+    corr = np.corrcoef(W.to_numpy().T)
+    assert corr[0, 1] < 0.6 and np.abs(corr[:4, :4] - np.eye(4)).max() < 0.6   # shrinkage leaves some
+    peers = peer_sets(m, n_peers=5, metric="mahalanobis")
+    lvl = m.set_index("cds")["age_group"]
+    assert (peers["cds"].map(lvl) == peers["peer_cds"].map(lvl)).all()
+    assert (peers["cds"] != peers["peer_cds"]).all()
+    with pytest.raises(ValueError):
+        peer_sets(m, metric="cosine")

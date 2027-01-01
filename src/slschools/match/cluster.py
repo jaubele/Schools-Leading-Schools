@@ -14,6 +14,7 @@ equally across groups.
 import numpy as np
 import pandas as pd
 from sklearn.cluster import AgglomerativeClustering
+from sklearn.covariance import LedoitWolf
 from sklearn.metrics import silhouette_score
 
 from slschools.features.context_matrix import FEATURE_GROUPS, scale_within_level
@@ -33,6 +34,23 @@ def weighted_scaled(matrix: pd.DataFrame, groups: dict[str, list[str]] = FEATURE
     w = feature_weights(groups)
     z = scale_within_level(matrix, list(w.index)).fillna(0.0)
     return z * np.sqrt(w)
+
+
+def mahalanobis_scaled(matrix: pd.DataFrame, groups: dict[str, list[str]] = FEATURE_GROUPS):
+    """Whiten the within-level z-scores so plain Euclidean distance on the result IS Mahalanobis
+    distance. The covariance is pooled over all schools (the z-scores are already centred within
+    grade level) and shrunk toward a diagonal (Ledoit-Wolf) so it stays well conditioned.
+
+    Unlike weighted_scaled(), there are NO group weights: correlated measures (income,
+    education, low-income share) are automatically down-weighted, and weight shifts to
+    the directions in which schools genuinely differ from each other.
+    """
+    feats = [f for fs in groups.values() for f in fs]
+    z = scale_within_level(matrix, feats).fillna(0.0)
+    cov = LedoitWolf().fit(z.to_numpy()).covariance_
+    vals, vecs = np.linalg.eigh(cov)
+    inv_sqrt = vecs @ np.diag(1.0 / np.sqrt(vals)) @ vecs.T
+    return pd.DataFrame(z.to_numpy() @ inv_sqrt, index=z.index, columns=feats)
 
 
 def ward_labels(X: np.ndarray, k: int) -> np.ndarray:

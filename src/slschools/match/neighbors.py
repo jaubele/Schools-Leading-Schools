@@ -12,7 +12,7 @@ import pandas as pd
 from sklearn.neighbors import NearestNeighbors
 
 from slschools.features.context_matrix import FEATURE_GROUPS
-from slschools.match.cluster import MIN_GROUP_SIZE, weighted_scaled
+from slschools.match.cluster import MIN_GROUP_SIZE, mahalanobis_scaled, weighted_scaled
 
 
 def _neighbors(Z: pd.DataFrame, matrix: pd.DataFrame, pool: pd.Index, queries: pd.Index,
@@ -31,7 +31,8 @@ def _neighbors(Z: pd.DataFrame, matrix: pd.DataFrame, pool: pd.Index, queries: p
 
 
 def peer_sets(matrix: pd.DataFrame, n_peers: int = 15,
-              groups: dict[str, list[str]] = FEATURE_GROUPS) -> pd.DataFrame:
+              groups: dict[str, list[str]] = FEATURE_GROUPS,
+              metric: str = "euclidean") -> pd.DataFrame:
     """Long table: cds, peer_cds, rank (1 = closest), distance. Self is excluded.
 
     Peers must serve the same grade span. District-run (non-charter) schools are compared
@@ -39,7 +40,10 @@ def peer_sets(matrix: pd.DataFrame, n_peers: int = 15,
     their span, because there are too few charters in most spans to compare among themselves.
     A school needs at least MIN_GROUP_SIZE schools in its comparison pool (itself included).
     """
-    Z = weighted_scaled(matrix, groups)
+    if metric not in ("euclidean", "mahalanobis"):
+        raise ValueError("metric must be 'euclidean' or 'mahalanobis'")
+    # "euclidean": group-weighted z-scores (the default). "mahalanobis": whitened z-scores.
+    Z = weighted_scaled(matrix, groups) if metric == "euclidean" else mahalanobis_scaled(matrix, groups)
     charter = matrix["charter"].fillna(False).astype(bool) if "charter" in matrix else \
         pd.Series(False, index=matrix.index)
     rows: list = []
