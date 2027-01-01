@@ -176,7 +176,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
 
   <div class="main">
     <section class="card mapcard" aria-label="Map of schools">
-      <div class="hint"><span>Drag to pan, scroll or pinch to zoom, click a school to see its peers.</span><label class="autozoom"><input type="checkbox" id="f-autozoom" checked> Zoom to fit the schools shown</label></div>
+      <div class="hint"><span>Drag to pan, scroll or pinch to zoom, click a school to show only it and its peers.</span><label class="autozoom"><input type="checkbox" id="f-autozoom" checked> Zoom to fit the schools shown</label></div>
       <svg id="map" role="img" aria-label="Map of Orange County schools colored by how their chronic absenteeism compares with similar schools"></svg>
       <div class="maptools"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&minus;</button><button class="btn" id="zfit" type="button" aria-label="Reset view" title="Reset view">&#8962;</button></div>
       <div class="tip" id="tip" hidden></div>
@@ -215,7 +215,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <summary>How to read this, and what it can't tell you</summary>
       <h3>What the numbers are</h3>
       <p><b>Chronic absence</b> is the share of students who missed at least 10% of the days they were enrolled, for all students in <span class="yr">2025-26</span>. Lower is better.</p>
-      <p><b>Peers</b> are up to 15 schools most similar in context (fewer where few schools serve the same grades). District-run schools are compared only with other district-run schools, never with charter schools. Charter schools are compared with all schools serving their grades, because there are too few charters to compare among themselves. Peers can come from any district but must serve the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
+      <p><b>Peers</b> are up to 15 schools most similar in context, found by measuring how far apart two schools are across all 16 measures (after putting each measure on a common scale within the grade span, and giving each of the three groups equal weight), then taking the 15 closest (fewer where few schools serve the same grades). District-run schools are compared only with other district-run schools, never with charter schools. Charter schools are compared with all schools serving their grades, because there are too few charters to compare among themselves. Peers can come from any district but must serve the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
       <p><b>Peers' average</b> is the simple mean of the peers' chronic absence rates, not the median. <b>Gap</b> is a school's rate minus that average. Negative means fewer absences than similar schools.</p>
       <h3>What counts as a clear gap</h3>
       <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
@@ -342,8 +342,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     const peers = new Set(st.sel != null ? S[st.sel].pr : []);
     dots.attr("r", radius)
       .attr("fill", (s) => colorFor(s.fl ? null : s.g))
-      .attr("display", (s) => (keep.has(s.i) || s.i === st.sel || peers.has(s.i) ? null : "none"))
-      .attr("opacity", (s) => (s._res === "better" || s._res === "behind" || s.i === st.sel || peers.has(s.i) ? 1 : st.sel != null ? 0.35 : 0.6))
+      .attr("display", (s) => (st.sel != null ? (s.i === st.sel || peers.has(s.i) ? null : "none") : (keep.has(s.i) ? null : "none")))
+      .attr("opacity", (s) => (st.sel != null || s._res === "better" || s._res === "behind" ? 1 : 0.6))
       .attr("class", (s) => "school" + (s._res === "better" || s._res === "behind" ? " clear" : "") + (s.i === st.sel ? " sel" : s.i === st.cmp ? " cmp" : peers.has(s.i) ? " peer" : ""));
     dots.filter((s) => s.i === st.sel || peers.has(s.i)).raise();
     drawLinks();
@@ -421,6 +421,9 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     }
     const s = S[st.sel], r = s._res, peers = s.pr.map((i) => S[i]);
     const kids = [];
+    const back = h("button", { class: "btn", type: "button", text: "\u2039 Back to all schools" });
+    back.addEventListener("click", () => select(null));
+    kids.push(back);
     kids.push(h("div", {}, h("h2", { text: s.n }), h("div", { class: "sub", text: s.d + " \u00b7 " + s.c + " \u00b7 Grades " + s.sp + (s.ch ? " \u00b7 Charter" : "") + " \u00b7 " + d3.format(",")(s.en) + " students" })));
     kids.push(h("div", {}, h("span", { class: "badge " + r, text: RESULT_TEXT[r] })));
     if (s.fl) {
@@ -606,7 +609,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
   function shownSchools(focus) {
     if (st.sel == null) return filtered();
     const extra = [S[st.sel]].concat(S[st.sel].pr.map((i) => S[i]));
-    return focus ? extra : Array.from(new Set(filtered().concat(extra)));
+    return extra;
   }
   function filtersChanged() { renderAll(); fitTo(shownSchools(false)); }
 
