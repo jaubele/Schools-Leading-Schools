@@ -189,8 +189,8 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
       <summary>How to read this, and what it can't tell you</summary>
       <h3>What the numbers are</h3>
       <p><b>Chronic absence</b> is the share of students who missed at least 10% of the days they were enrolled, for all students in <span class="yr">2025-26</span>. Lower is better.</p>
-      <p><b>Peers</b> are the 15 schools most similar in context, from any district but only schools serving the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
-      <p><b>Gap</b> is a school's rate minus its peers' average. Negative means fewer absences than similar schools.</p>
+      <p><b>Peers</b> are up to 15 schools most similar in context (fewer where few schools serve the same grades), from any district but only schools serving the same grade span (for example K-6 with K-6). Similarity uses 16 measures in three equally weighted groups: resources (per-pupil spending, class size, teacher experience, enrollment), students (share low-income, English learners, students with disabilities, homeless) and community (neighborhood income, education, family structure, renters, unemployment, health). Race and ethnicity are not used for matching. No outcome is used to pick peers.</p>
+      <p><b>Peers' average</b> is the simple mean of the peers' chronic absence rates, not the median. <b>Gap</b> is a school's rate minus that average. Negative means fewer absences than similar schools.</p>
       <h3>What counts as a clear gap</h3>
       <p>Two tests must both pass. The gap must be statistically real after allowing for the small-numbers noise in each school's rate and in the peer average (adjusted so that no more than about 10% of the schools flagged are false alarms), and it must be at least the chosen multiple of <b id="tau-out">3.9</b> points, which is how much similar schools typically differ from one another beyond chance. Moving the slider changes only the second test. Most gaps are small compared with the real spread among peers, so this is a starting list for conversation and not a ranking.</p>
       <h3>Handle with care</h3>
@@ -419,7 +419,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
         b.addEventListener("click", () => select(p.i));
         return h("li", {}, b, h("span", { class: "r" }, h("b", { text: p.fl ? "n/a" : pct(p.r) }), h("small", { text: p.fl ? "flagged" : pts(p.g) + " vs its peers" })));
       });
-      kids.push(h("div", {}, h("h2", { text: "Its 15 peers, most similar first" }),
+      kids.push(h("div", {}, h("h2", { text: "Its " + peers.length + " peers, most similar first" }),
         h("p", { class: "note", text: (peers.length - same) + " of " + peers.length + " are in other districts. Click one to look at it." }),
         h("ul", { class: "peers" }, ...li)));
     }
@@ -485,7 +485,7 @@ details h3 { font-size: 13px; margin: 14px 0 4px; }
     let b = 0, w = 0, n = 0;
     S.forEach((s) => { if (s._res === "better") b++; else if (s._res === "behind") w++; if (s._res !== "na" && s._res !== "review") n++; });
     $("lede").textContent = b + " of " + n + " ranked schools have clearly lower chronic absence than similar schools, and " + w +
-      " have clearly higher, at a minimum gap of " + d3.format(".1f")(kval() * TAU) + " points. Each school is compared with 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
+      " have clearly higher, at a minimum gap of " + d3.format(".1f")(kval() * TAU) + " points. Each school is compared with up to 15 look-alike peers serving the same grades. Use it to find who to learn from, not to judge.";
   }
 
   function resetFilters() {
